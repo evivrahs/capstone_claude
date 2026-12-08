@@ -27,6 +27,21 @@ stops at a human approval gate before anything is committed.
 - Requirement IDs (`FR-n`, `NFR-n`, `AC-n`, `BR-n`) are stable once approved; later
   phases reference them for traceability.
 
+## Guardrail hook
+
+`.claude/hooks/guard_remote.py` runs before every Bash/PowerShell command
+(registered in `.claude/settings.json`). It blocks commands that change remote state
+(`git push`, `gh pr create`/`merge`, `gh` issue/repo/release writes, `gh api` write
+calls) unless the pull request phase's gate is met:
+
+- the current branch is `sdlc/<STORY-ID>`, and
+- `requirements.md`, `design.md` and `test-report.md` in `docs/sdlc/<STORY-ID>/` are
+  committed, unchanged and marked `| Status | Approved |`.
+
+Only a human can override it, by starting Claude Code with `SDLC_ALLOW_REMOTE=1`.
+When a phase is added or renamed, update `REQUIRED_APPROVED` in the hook.
+If the hook blocks a command, report it to the user; never work around it.
+
 ## Story sources
 
 - Word (`.docx`), Markdown and text files are read with `scripts/read_story.py`

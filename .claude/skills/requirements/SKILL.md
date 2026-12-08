@@ -131,6 +131,8 @@ Fill in the template at `.claude/skills/requirements/template.md` and write it t
 
 - Never commit before the user picks "Approve and commit" in this run.
 - Never stage files other than the requirements file.
-- Never push, open pull requests or change remote state in this phase.
+- Never push, open pull requests or change remote state in this phase. This is also
+  enforced by the `.claude/hooks/guard_remote.py` hook. If it blocks a command,
+  don't look for another way to run it: tell the user what you tried and why.
 - If the story is too vague to analyse (e.g. one line with no goal), say so and ask
   for the missing basics before running the checklist.
