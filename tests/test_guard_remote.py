@@ -8,10 +8,18 @@ import tempfile
 import unittest
 from pathlib import Path
 
-HOOK = Path(__file__).resolve().parents[1] / ".claude" / "hooks" / "guard_remote.py"
+REPO = Path(__file__).resolve().parents[1]
+HOOK = REPO / ".claude" / "hooks" / "guard_remote.py"
+CONFIG = REPO / ".claude" / "sdlc-pipeline.json"
 sys.path.insert(0, str(HOOK.parent))
 
-from guard_remote import REQUIRED_APPROVED, front_matter, gate_problems, remote_action  # noqa: E402
+from guard_remote import front_matter, gate_problems, remote_action  # noqa: E402
+
+REQUIRED_APPROVED = [
+    f"{p['folder']}/{p['document']}"
+    for p in json.loads(CONFIG.read_text(encoding="utf-8"))["phases"]
+    if p.get("required_before_remote")
+]
 
 BLOCKED = [
     "git push",
@@ -68,7 +76,13 @@ class GateTests(unittest.TestCase):
         git(self.root, "init", "-q", "-b", "main")
         git(self.root, "config", "user.email", "test@example.com")
         git(self.root, "config", "user.name", "Test")
-        git(self.root, "commit", "-q", "--allow-empty", "-m", "init")
+        git(self.root, "config", "core.autocrlf", "false")
+        (self.root / ".claude").mkdir()
+        (self.root / ".claude" / "sdlc-pipeline.json").write_text(
+            CONFIG.read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-q", "-m", "init")
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -125,6 +139,24 @@ class GateTests(unittest.TestCase):
 
     def test_human_escape_hatch(self):
         self.assertEqual(self.run_hook("git push", {"SDLC_ALLOW_REMOTE": "1"}).returncode, 0)
+
+    def test_config_must_be_committed_and_unchanged(self):
+        git(self.root, "switch", "-q", "-c", "sdlc/SHOP-142")
+        self.write_artifacts("SHOP-142")
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-q", "-m", "artifacts")
+        config = self.root / ".claude" / "sdlc-pipeline.json"
+        data = json.loads(config.read_text(encoding="utf-8"))
+        for phase in data["phases"]:
+            phase["required_before_remote"] = False
+        config.write_text(json.dumps(data), encoding="utf-8")
+        self.assertIn("uncommitted changes", gate_problems(self.root)[0])
+        git(self.root, "commit", "-q", "-am", "loosen gate")
+        self.assertIn("marks no phase", gate_problems(self.root)[0])
+
+    def test_missing_config_blocks(self):
+        (self.root / ".claude" / "sdlc-pipeline.json").unlink()
+        self.assertIn("cannot read", gate_problems(self.root)[0])
 
     def test_bad_input_is_blocked(self):
         result = subprocess.run(

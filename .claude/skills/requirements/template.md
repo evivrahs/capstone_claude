@@ -6,6 +6,7 @@ status: Draft                  # Draft | Approved
 version: "1.0"
 source: "<01-requirements/source/<file>, or 01-requirements/source/story.md for pasted text>"
 original_source: "<path or location the story was read from>"
+inputs: []                     # earlier phases' documents this one is based on; none for requirements
 prepared_by: Requirements agent (/requirements skill)
 model: <your model ID, e.g. claude-opus-5-5>
 approved_by: null

@@ -35,6 +35,10 @@ class TargetTests(unittest.TestCase):
         self.assertEqual(target_for("PowerShell", {"command": "Set-Location x; git status"}, self.root), "git status")
         self.assertEqual(target_for("Bash", {"command": "cd x"}, self.root), "")
 
+    def test_git_global_options_skipped(self):
+        cmd = 'git -C "C:/a b" -c core.x=1 --no-pager status --short'
+        self.assertEqual(target_for("Bash", {"command": cmd}, self.root), "git status")
+
     def test_other_tools(self):
         self.assertEqual(target_for("Grep", {"pattern": "FR-\\d+"}, self.root), "FR-\\d+")
         self.assertEqual(target_for("AskUserQuestion", {"questions": [1, 2]}, self.root), "2 question(s)")
@@ -79,13 +83,15 @@ class HookAndSummaryTests(unittest.TestCase):
             {"ts": "2026-12-08T10:00:05+00:00", "session": "s2", "tool": "Grep", "target": "other session"},
             {"ts": "2026-12-08T10:01:00+00:00", "session": "s1", "tool": "Bash", "target": "python scripts/read_story.py"},
             {"ts": "2026-12-08T10:02:00+00:00", "session": "s1", "tool": "AskUserQuestion", "target": "4 question(s)"},
-            {"ts": "2026-12-08T10:03:00+00:00", "session": "s1", "tool": "Write", "target": "docs/r.md"},
+            {"ts": "2026-12-08T10:03:00+00:00", "session": "s1", "tool": "Write", "target": "docs/r.md",
+             "agent_type": "requirements-analyst", "agent_id": "a1"},
         ])
         entries = load(self.log, "2026-12-08T10:00:00+00:00")
         self.assertEqual([e["tool"] for e in entries], ["Bash", "Bash", "AskUserQuestion", "Write"])
         yaml = to_yaml(summarise(entries))
         self.assertIn('tools_used_source: "tool-usage log"', yaml)
-        self.assertIn("  - tool: Bash\n    calls: 2\n", yaml)
+        self.assertIn("  - by: orchestrator\n    tool: Bash\n    calls: 2\n", yaml)
+        self.assertIn("  - by: requirements-analyst\n    tool: Write\n    calls: 1\n", yaml)
         self.assertIn('used_for: "python scripts/tool_usage.py, python scripts/read_story.py"', yaml)
         self.assertNotIn("Grep", yaml)
         self.assertNotIn("Read", yaml.replace("read_story", ""))

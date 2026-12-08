@@ -35,11 +35,21 @@ def _words(segment: str) -> list[str]:
         return segment.split()
 
 
+def _git_args(args: list[str]) -> list[str]:
+    """Drop git's global options (-C dir, -c key=value, --no-pager, ...)."""
+    i = 0
+    while i < len(args) and args[i].startswith("-"):
+        i += 2 if args[i] in ("-C", "-c") else 1
+    return args[i:]
+
+
 def _shell_target(command: str) -> str:
     """First two words of the first command that isn't a directory change."""
     for segment in re.split(r"&&|\|\||;|\n", command):
         words = _words(segment.strip())
         if words and words[0].lower() not in DIR_CHANGES:
+            if words[0].lower() in ("git", "git.exe"):
+                words = [words[0]] + _git_args(words[1:])
             return " ".join(words[:2])
     return ""
 
@@ -79,6 +89,10 @@ def main() -> int:
             "tool": tool,
             "target": target_for(tool, payload.get("tool_input") or {}, root),
         }
+        # Set by Claude Code when a subagent made the call; absent in the main conversation.
+        for key in ("agent_type", "agent_id"):
+            if payload.get(key):
+                entry[key] = payload[key]
         log = root / LOG_REL
         log.parent.mkdir(parents=True, exist_ok=True)
         with log.open("a", encoding="utf-8") as fh:

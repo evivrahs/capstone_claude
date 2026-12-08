@@ -9,7 +9,9 @@ The log is written by the .claude/hooks/log_tool_use.py hook. A phase:
      approval step and pastes the YAML it prints into the document's front matter.
 
 The summary counts only the session that ran the `start` command, so other
-Claude Code sessions working in the same repository are not mixed in. Calls made
+Claude Code sessions working in the same repository are not mixed in. Subagents
+log under their parent's session, tagged with their agent type, so each line of
+the summary says who made the calls: a phase agent or the orchestrator. Calls made
 after the summary (e.g. the commit itself) are not included.
 """
 
@@ -54,10 +56,15 @@ def load(log: Path, since: str) -> list[dict]:
     return [e for e in entries if e.get("session") == session]
 
 
-def summarise(entries: list[dict]) -> "OrderedDict[str, dict]":
-    tools: "OrderedDict[str, dict]" = OrderedDict()
+MAIN = "orchestrator"  # calls made in the main conversation rather than by a subagent
+
+
+def summarise(entries: list[dict]) -> "OrderedDict[tuple[str, str], dict]":
+    """Count calls per (who, tool); `who` is the subagent type or MAIN."""
+    tools: "OrderedDict[tuple[str, str], dict]" = OrderedDict()
     for e in entries:
-        t = tools.setdefault(e["tool"], {"calls": 0, "targets": []})
+        key = (e.get("agent_type") or MAIN, e["tool"])
+        t = tools.setdefault(key, {"calls": 0, "targets": []})
         t["calls"] += 1
         target = (e.get("target") or "").strip()
         if target and target not in t["targets"]:
@@ -74,8 +81,9 @@ def to_yaml(tools: "OrderedDict[str, dict]", source: str = "tool-usage log") -> 
     if not tools:
         return "\n".join(lines + ["tools_used: []"]) + "\n"
     lines.append("tools_used:")
-    for name, info in tools.items():
-        lines.append(f"  - tool: {name}")
+    for (who, name), info in tools.items():
+        lines.append(f"  - by: {who}")
+        lines.append(f"    tool: {name}")
         lines.append(f"    calls: {info['calls']}")
         targets = info["targets"]
         if targets:

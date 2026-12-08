@@ -1,0 +1,52 @@
+{
+  "description": "Phases of the SDLC pipeline, in order. Read by the /sdlc orchestrator, scripts/sdlc_status.py and the remote guard hook. A phase is runnable when its agent file exists in .claude/agents/.",
+  "branch_prefix": "sdlc/",
+  "docs_root": "docs/sdlc",
+  "phases": [
+    {
+      "id": "requirements",
+      "number": 1,
+      "folder": "01-requirements",
+      "document": "requirements.md",
+      "agent": "requirements-analyst",
+      "skill": "requirements",
+      "required_before_remote": true
+    },
+    {
+      "id": "design",
+      "number": 2,
+      "folder": "02-design",
+      "document": "design.md",
+      "agent": "designer",
+      "skill": "design",
+      "required_before_remote": true
+    },
+    {
+      "id": "implementation",
+      "number": 3,
+      "folder": "03-implementation",
+      "document": "implementation.md",
+      "agent": "implementer",
+      "skill": "implement",
+      "required_before_remote": false
+    },
+    {
+      "id": "testing",
+      "number": 4,
+      "folder": "04-testing",
+      "document": "test-report.md",
+      "agent": "tester",
+      "skill": "test",
+      "required_before_remote": true
+    },
+    {
+      "id": "pull-request",
+      "number": 5,
+      "folder": "05-pull-request",
+      "document": "pull-request.md",
+      "agent": "pr-author",
+      "skill": "pr",
+      "required_before_remote": false
+    }
+  ]
+}
