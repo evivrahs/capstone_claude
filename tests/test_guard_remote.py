@@ -11,7 +11,7 @@ from pathlib import Path
 HOOK = Path(__file__).resolve().parents[1] / ".claude" / "hooks" / "guard_remote.py"
 sys.path.insert(0, str(HOOK.parent))
 
-from guard_remote import REQUIRED_APPROVED, gate_problems, remote_action  # noqa: E402
+from guard_remote import REQUIRED_APPROVED, front_matter, gate_problems, remote_action  # noqa: E402
 
 BLOCKED = [
     "git push",
@@ -75,9 +75,10 @@ class GateTests(unittest.TestCase):
 
     def write_artifacts(self, story, status="Approved", names=REQUIRED_APPROVED):
         folder = self.root / "docs" / "sdlc" / story
-        folder.mkdir(parents=True, exist_ok=True)
         for name in names:
-            (folder / name).write_text(f"# {name}\n\n| Status | {status} |\n", encoding="utf-8")
+            path = folder / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(f"---\nstatus: {status}\n---\n# {name}\n", encoding="utf-8")
 
     def run_hook(self, command, env_extra=None):
         env = {**os.environ, "CLAUDE_PROJECT_DIR": str(self.root)}
@@ -93,13 +94,12 @@ class GateTests(unittest.TestCase):
 
     def test_missing_and_unapproved_artifacts(self):
         git(self.root, "switch", "-q", "-c", "sdlc/SHOP-142")
-        self.write_artifacts("SHOP-142", names=["requirements.md"])
-        (self.root / "docs/sdlc/SHOP-142/requirements.md").write_text("| Status | Draft |\n")
+        self.write_artifacts("SHOP-142", status="Draft", names=[REQUIRED_APPROVED[0]])
         git(self.root, "add", ".")
         git(self.root, "commit", "-q", "-m", "req")
         problems = "\n".join(gate_problems(self.root))
-        self.assertIn("requirements.md is not marked Approved", problems)
-        self.assertIn("design.md does not exist", problems)
+        self.assertIn("01-requirements/requirements.md has status 'Draft', not Approved", problems)
+        self.assertIn("02-design/design.md does not exist", problems)
 
     def test_uncommitted_artifacts_fail(self):
         git(self.root, "switch", "-q", "-c", "sdlc/SHOP-142")
@@ -131,6 +131,22 @@ class GateTests(unittest.TestCase):
             [sys.executable, str(HOOK)], input="not json", capture_output=True, text=True
         )
         self.assertEqual(result.returncode, 2)
+
+
+class FrontMatterTests(unittest.TestCase):
+    def test_reads_top_level_fields(self):
+        text = (
+            '---\nstatus: "Approved"  # Draft | Approved\nversion: 1.1\n'
+            "tools_used:\n  - tool: Bash\n---\n# Doc\n"
+        )
+        fm = front_matter(text)
+        self.assertEqual(fm["status"], "Approved")
+        self.assertEqual(fm["version"], "1.1")
+        self.assertNotIn("tool", fm)
+
+    def test_status_outside_front_matter_does_not_count(self):
+        self.assertEqual(front_matter("# Doc\n\nstatus: Approved\n"), {})
+        self.assertEqual(front_matter("---\nstatus: Approved\n# never closed\n"), {})
 
 
 if __name__ == "__main__":

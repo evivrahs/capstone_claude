@@ -6,8 +6,9 @@ gh issue/repo/release writes, gh api write calls) unless the pull request phase'
 gate is met:
 
   * the current branch is sdlc/<STORY-ID>, and
-  * every artifact in REQUIRED_APPROVED exists in docs/sdlc/<STORY-ID>/, is
-    committed with no uncommitted changes, and is marked "| Status | Approved |".
+  * every phase document in REQUIRED_APPROVED exists under docs/sdlc/<STORY-ID>/,
+    is committed with no uncommitted changes, and has `status: Approved` in its
+    YAML front matter.
 
 The gate is built from committed, human-approved files, so getting past it leaves
 a trace in git history.
@@ -29,8 +30,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Approved artifacts the pull request phase needs, in pipeline order.
-REQUIRED_APPROVED = ["requirements.md", "design.md", "test-report.md"]
+# Phase documents the pull request phase needs approved, in pipeline order,
+# relative to docs/sdlc/<STORY-ID>/.
+REQUIRED_APPROVED = [
+    "01-requirements/requirements.md",
+    "02-design/design.md",
+    "04-testing/test-report.md",
+]
 BRANCH_PREFIX = "sdlc/"
 ALLOW_ENV = "SDLC_ALLOW_REMOTE"
 
@@ -79,6 +85,21 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
     )
 
 
+def front_matter(text: str) -> dict[str, str]:
+    """Top-level `key: value` pairs of a document's YAML front matter."""
+    lines = text.lstrip("﻿").splitlines()
+    if not lines or lines[0].strip() != "---":
+        return {}
+    fields = {}
+    for line in lines[1:]:
+        if line.strip() == "---":
+            return fields
+        m = re.match(r"^([A-Za-z_][\w-]*):\s*(.*?)\s*(?:#.*)?$", line)
+        if m:
+            fields[m.group(1)] = m.group(2).strip("\"'")
+    return {}  # no closing ---: not valid front matter
+
+
 def gate_problems(root: Path) -> list[str]:
     """Reasons the pull request phase gate is not met (empty list: gate met)."""
     branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
@@ -98,9 +119,9 @@ def gate_problems(root: Path) -> list[str]:
         if _git(root, "status", "--porcelain", "--", rel).stdout.strip():
             problems.append(f"{rel} has uncommitted changes")
             continue
-        text = path.read_text(encoding="utf-8", errors="replace")
-        if not re.search(r"^\|\s*Status\s*\|\s*Approved\s*\|", text, re.MULTILINE | re.IGNORECASE):
-            problems.append(f"{rel} is not marked Approved")
+        status = front_matter(path.read_text(encoding="utf-8", errors="replace")).get("status", "")
+        if status.lower() != "approved":
+            problems.append(f"{rel} has status '{status or 'missing'}', not Approved")
     return problems
 
 
