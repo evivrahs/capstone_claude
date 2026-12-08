@@ -1,20 +1,35 @@
 # capstone_claude
-SDLC agentic pipeline: takes a user story from requirements to a pull request with Claude Code, keeping a human in the loop for every approval. See [CLAUDE.md](CLAUDE.md) for the phases and conventions.
+SDLC agentic pipeline: takes a user story from requirements to a pull request with Claude Code, keeping a human in the loop for every approval. See [CLAUDE.md](CLAUDE.md) for the architecture, phases and conventions.
 
-## Phase 1: Requirements
+## Running the pipeline
 
 In Claude Code, from the repository root:
 
 ```
-/requirements samples/SHOP-142-saved-cards.docx
+/sdlc samples/SHOP-142-saved-cards.docx     # start a new story
+/sdlc SHOP-142                              # continue a story
+/sdlc status SHOP-142                       # where is it?
 ```
 
-The agent:
+The `/sdlc` orchestrator runs one phase at a time. For each phase it starts that phase's agent, relays the agent's questions to you, and holds the approval gate. Only after you pick "Approve and commit" does it commit the phase folder on branch `sdlc/<STORY-ID>`, and it asks before starting the next phase. Nothing is pushed: a hook blocks pushes and pull requests until the pull request phase.
 
-1. Reads the story (`.docx`, `.md`, `.txt` or pasted text) with `scripts/read_story.py`.
-2. Checks it for gaps (actors, scope, rules, data, errors, integrations, non-functional needs, acceptance criteria) and asks clarifying questions in up to three rounds. You can answer, let it decide (recorded as an assumption) or skip (recorded as an open question).
-3. Writes `docs/sdlc/<STORY-ID>/requirements.md` with numbered FRs, NFRs and Given/When/Then acceptance criteria, plus a clarification log and traceability table.
-4. Asks for approval. Only after "Approve and commit" does it commit that one file on branch `sdlc/<STORY-ID>`. It never pushes.
+| # | Phase | Agent | Status |
+| --- | --- | --- | --- |
+| 1 | Requirements | `requirements-analyst` | Implemented |
+| 2 | Design | `designer` | Planned |
+| 3 | Implementation | `implementer` | Planned |
+| 4 | Testing | `tester` | Planned |
+| 5 | Pull request | `pr-author` | Planned |
+
+## Phase 1: Requirements
+
+The requirements analyst:
+
+1. Reads the story (`.docx`, `.md`, `.txt` or pasted text) with `scripts/read_story.py` and keeps an unchanged copy in the phase folder.
+2. Checks it for gaps (actors, scope, rules, data, errors, integrations, non-functional needs, acceptance criteria) and prepares clarifying questions, up to three rounds. You answer them through the orchestrator: answer, let it decide (recorded as an assumption) or skip (recorded as an open question).
+3. Writes `docs/sdlc/<STORY-ID>/01-requirements/requirements.md` with numbered FRs, NFRs and Given/When/Then acceptance criteria, plus a clarification log and traceability table. Its YAML front matter holds the status, approver, approval date, model and the tools used per agent (recorded by a hook, not from memory).
+
+`/requirements <story file>` runs this phase on its own, without the orchestrator.
 
 Jira and Confluence are not connected yet: export the issue or page to Word, or paste its text.
 

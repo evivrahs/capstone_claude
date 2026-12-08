@@ -1,14 +1,22 @@
-# Requirements: <STORY-ID> — <Story title>
+---
+story_id: <STORY-ID>
+title: "<Story title>"
+phase: requirements
+status: Draft                  # Draft | Approved
+version: "1.0"
+source: "<01-requirements/source/<file>, or 01-requirements/source/story.md for pasted text>"
+original_source: "<path or location the story was read from>"
+inputs: []                     # earlier phases' documents this one is based on; none for requirements
+prepared_by: Requirements agent (/requirements skill)
+model: <your model ID, e.g. claude-opus-5-5>
+approved_by: null
+approved_on: null              # YYYY-MM-DD
+open_questions: <n>
+tools_used_source: "tool-usage log"
+tools_used: []                 # filled in at the approval step from scripts/tool_usage.py
+---
 
-| Field | Value |
-| --- | --- |
-| Story ID | <STORY-ID> |
-| Source | <file path, or "pasted text"> |
-| Status | Draft |
-| Version | 1.0 |
-| Prepared by | Requirements agent (SDLC pipeline, phase 1) |
-| Approved by | — |
-| Approved on | — |
+# Requirements: <STORY-ID> — <Story title>
 
 ## 1. Summary
 

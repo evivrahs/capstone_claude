@@ -6,8 +6,10 @@ gh issue/repo/release writes, gh api write calls) unless the pull request phase'
 gate is met:
 
   * the current branch is sdlc/<STORY-ID>, and
-  * every artifact in REQUIRED_APPROVED exists in docs/sdlc/<STORY-ID>/, is
-    committed with no uncommitted changes, and is marked "| Status | Approved |".
+  * every phase marked "required_before_remote" in .claude/sdlc-pipeline.json has
+    its document under docs/sdlc/<STORY-ID>/ committed, unchanged, and with
+    `status: Approved` in its YAML front matter, and
+  * the pipeline config itself is committed and unchanged.
 
 The gate is built from committed, human-approved files, so getting past it leaves
 a trace in git history.
@@ -29,9 +31,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Approved artifacts the pull request phase needs, in pipeline order.
-REQUIRED_APPROVED = ["requirements.md", "design.md", "test-report.md"]
-BRANCH_PREFIX = "sdlc/"
+# Shared pipeline helpers live in scripts/sdlc_lib.py (config + front matter parser).
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+try:
+    from sdlc_lib import CONFIG_REL, PipelineConfigError, document_path, front_matter, load_pipeline
+except ImportError:  # handled in gate_problems: no helpers means the gate can't be met
+    load_pipeline = None
+
 ALLOW_ENV = "SDLC_ALLOW_REMOTE"
 
 _EXE = r"(?:\.exe)?[\"']?"
@@ -79,28 +85,49 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
     )
 
 
+def _clean_and_committed(root: Path, rel: str) -> str | None:
+    """Problem with a file that must be committed and unchanged, or None."""
+    if not (root / rel).is_file():
+        return f"{rel} does not exist"
+    if _git(root, "ls-files", "--error-unmatch", "--", rel).returncode != 0:
+        return f"{rel} is not committed"
+    if _git(root, "status", "--porcelain", "--", rel).stdout.strip():
+        return f"{rel} has uncommitted changes"
+    return None
+
+
 def gate_problems(root: Path) -> list[str]:
     """Reasons the pull request phase gate is not met (empty list: gate met)."""
+    if load_pipeline is None:
+        return ["scripts/sdlc_lib.py could not be imported"]
+    try:
+        config = load_pipeline(root)
+    except PipelineConfigError as exc:
+        return [str(exc)]
+    # The config decides which phases are required, so it must not be edited locally.
+    problem = _clean_and_committed(root, CONFIG_REL.as_posix())
+    if problem:
+        return [problem]
+    required = [p for p in config["phases"] if p.get("required_before_remote")]
+    if not required:
+        return [f"{CONFIG_REL.as_posix()} marks no phase as required_before_remote"]
+
+    prefix = config["branch_prefix"]
     branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
-    if not branch.startswith(BRANCH_PREFIX) or branch == BRANCH_PREFIX:
-        return [f"current branch is '{branch or 'unknown'}', not {BRANCH_PREFIX}<STORY-ID>"]
-    story = branch[len(BRANCH_PREFIX):]
+    if not branch.startswith(prefix) or branch == prefix:
+        return [f"current branch is '{branch or 'unknown'}', not {prefix}<STORY-ID>"]
+    story = branch[len(prefix):]
     problems = []
-    for name in REQUIRED_APPROVED:
-        rel = f"docs/sdlc/{story}/{name}"
-        path = root / rel
-        if not path.is_file():
-            problems.append(f"{rel} does not exist")
+    for phase in required:
+        rel = document_path(config, story, phase)
+        problem = _clean_and_committed(root, rel)
+        if problem:
+            problems.append(problem)
             continue
-        if _git(root, "ls-files", "--error-unmatch", "--", rel).returncode != 0:
-            problems.append(f"{rel} is not committed")
-            continue
-        if _git(root, "status", "--porcelain", "--", rel).stdout.strip():
-            problems.append(f"{rel} has uncommitted changes")
-            continue
-        text = path.read_text(encoding="utf-8", errors="replace")
-        if not re.search(r"^\|\s*Status\s*\|\s*Approved\s*\|", text, re.MULTILINE | re.IGNORECASE):
-            problems.append(f"{rel} is not marked Approved")
+        text = (root / rel).read_text(encoding="utf-8", errors="replace")
+        status = front_matter(text).get("status", "")
+        if status.lower() != "approved":
+            problems.append(f"{rel} has status '{status or 'missing'}', not Approved")
     return problems
 
 
