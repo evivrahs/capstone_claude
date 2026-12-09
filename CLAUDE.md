@@ -78,10 +78,15 @@ docs/sdlc/<STORY-ID>/
     └── 01-requirements.md # one section per approved version, newest first
 ```
 
-- Each approval commits on branch `sdlc/<STORY-ID>`, created from `main` if it
-  doesn't exist. The user pushes it, merges it into `main` and deletes it, so the
-  next phase starts from `main`. Pipeline tooling goes through its own `chore/`
-  branches and pull requests.
+- One branch per story, one pull request per story. Every phase's approval
+  commits on `sdlc/<STORY-ID>`; the first approval creates it from `main`. The
+  branch stays local until phase 8, pull request, which pushes it and opens a
+  single pull request with all of the story's phases. Nothing is pushed or merged
+  between phases.
+- Pipeline tooling (agents, skills, hooks, scripts) goes through its own `chore/`
+  branches and pull requests into `main`. When `main` has commits the story branch
+  doesn't, such as a newly built phase, the orchestrator offers to merge `main`
+  into the story branch before it runs the next phase.
 - A phase writes only inside its own folder (implementation also writes `shop/`,
   its `extra_writable` path).
 - A phase reads earlier phases' documents in place; nothing is copied. The

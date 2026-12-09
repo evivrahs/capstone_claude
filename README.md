@@ -11,7 +11,7 @@ In Claude Code, from the repository root:
 /sdlc status SHOP-142                       # where is it?
 ```
 
-The `/sdlc` orchestrator runs one phase at a time. For each phase it starts that phase's agent, relays the agent's questions to you, and holds the approval gate. Only after you pick "Approve and commit" does it commit the phase folder on branch `sdlc/<STORY-ID>`, and it asks before starting the next phase. Nothing is pushed: a hook blocks pushes and pull requests until the pull request phase.
+The `/sdlc` orchestrator runs one phase at a time. For each phase it starts that phase's agent, relays the agent's questions to you, and holds the approval gate. Only after you pick "Approve and commit" does it commit the phase folder on branch `sdlc/<STORY-ID>`, and it asks before starting the next phase. The branch collects every phase of the story and nothing is pushed in between: a hook blocks pushes and pull requests until phase 8, which opens one pull request for the whole story.
 
 | # | Phase | Agent | Status |
 | --- | --- | --- | --- |

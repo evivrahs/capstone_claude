@@ -42,6 +42,15 @@ Input: `$ARGUMENTS`
 how to proceed; never stash, reset or discard them. Otherwise
 `git switch sdlc/<STORY-ID>`.
 
+The story branch lives until phase 8 and is pushed only then, so pipeline tooling
+merged into `main` meanwhile (for example a newly built phase agent) isn't on it
+yet. On the story branch, run `git log --oneline sdlc/<STORY-ID>..main`. If it lists
+commits, show them and ask with `AskUserQuestion` whether to bring them in
+("Merge main into sdlc/<STORY-ID>" / "Not now"). On yes, run
+`git merge --no-edit main`. If the merge reports conflicts, run `git merge --abort`,
+tell the user which files conflict, and stop; never rebase, reset or force anything.
+If the story branch doesn't exist yet, stay on `main`: the first approval creates it.
+
 ## 2. Show where the story is
 
 Run `python scripts/sdlc_status.py <STORY-ID>` and show its table. Use

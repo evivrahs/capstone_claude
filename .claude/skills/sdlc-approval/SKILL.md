@@ -87,4 +87,6 @@ totals can be a few calls higher than `tools_used`.
    Phase <number> of the SDLC pipeline. Approved by <name> on <date>.
    <phase counts, e.g. FRs: 14, NFRs: 8, ACs: 16, open questions: 3>
    ```
-4. Don't push. Report the branch, commit hash, DOC's path and the report's path.
+4. Don't push, and don't suggest pushing or opening a pull request: the story
+   branch collects every phase and is pushed once, by phase 8. Report the branch,
+   commit hash, DOC's path and the report's path.
