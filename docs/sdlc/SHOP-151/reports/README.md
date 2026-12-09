@@ -1,0 +1,7 @@
+# Tool-usage reports: SHOP-151
+
+One report per phase, generated from the tool-usage log at each approval. This table shows the newest version of each phase.
+
+| Phase | Version | Status | Approved | Tool calls | Blocked | By agent | Time span | Report |
+|---|---|---|---|---|---|---|---|---|
+| 1. requirements | 1.0 | Approved | 2026-12-09 by Vivek Sharma | 15 | 0 | orchestrator 12, requirements-analyst 3 | 5 m 06 s | [01-requirements.md](01-requirements.md) |
