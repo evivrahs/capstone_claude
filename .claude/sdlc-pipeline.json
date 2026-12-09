@@ -1,5 +1,5 @@
 {
-  "description": "Phases of the SDLC pipeline, in order. Read by the /sdlc orchestrator, scripts/sdlc_status.py, scripts/tool_usage.py and the guard hooks. A phase is runnable when its agent file exists in .claude/agents/. required_before_remote: the phase's document must be Approved and committed before anything is pushed. extra_writable: paths the phase's agent may write besides its own folder.",
+  "description": "Phases of the SDLC pipeline, in order. Read by the /sdlc orchestrator, scripts/sdlc_status.py, scripts/tool_usage.py and the guard hooks. A phase is runnable when its agent file exists in .claude/agents/. required_before_remote: the phase's document must be Approved and committed before anything is pushed. extra_writable: paths the phase's agent may write besides its own folder. reviews: the phase a review phase reviews; when the review finds problems the user can reopen that phase. opens_pull_request: after this phase is approved the orchestrator pushes the story branch and opens its single pull request.",
   "branch_prefix": "sdlc/",
   "docs_root": "docs/sdlc",
   "reports_folder": "reports",
@@ -29,6 +29,7 @@
       "document": "design-review.md",
       "agent": "design-reviewer",
       "skill": "design-review",
+      "reviews": "architecture",
       "required_before_remote": true
     },
     {
@@ -57,6 +58,7 @@
       "document": "code-review.md",
       "agent": "code-reviewer",
       "skill": "sdlc-review",
+      "reviews": "implementation",
       "required_before_remote": true
     },
     {
@@ -66,6 +68,7 @@
       "document": "verification-report.md",
       "agent": "verifier",
       "skill": "verify",
+      "reviews": "implementation",
       "required_before_remote": true
     },
     {
@@ -74,7 +77,8 @@
       "folder": "08-pull-request",
       "document": "pull-request.md",
       "agent": "pr-author",
-      "skill": "pr",
+      "skill": "pull-request",
+      "opens_pull_request": true,
       "required_before_remote": false
     }
   ]

@@ -10,7 +10,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
 
-from sdlc_lib import PipelineConfigError, load_pipeline  # noqa: E402
+from sdlc_lib import PipelineConfigError, front_matter_list, load_pipeline, parse_input  # noqa: E402
 from sdlc_status import list_stories, story_status  # noqa: E402
 
 
@@ -25,10 +25,38 @@ class StatusTests(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def write_doc(self, rel, status):
+    def write_doc(self, rel, status, version="1.0", extra=""):
         path = self.root / "docs" / "sdlc" / "SHOP-1" / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(f"---\nstatus: {status}\nversion: \"1.0\"\napproved_by: Pat\n---\n", encoding="utf-8")
+        path.write_text(f"---\nstatus: {status}\nversion: \"{version}\"\napproved_by: Pat\n{extra}---\n",
+                        encoding="utf-8")
+
+    def test_phase_built_on_an_older_input_is_outdated(self):
+        self.write_doc("01-requirements/requirements.md", "Approved", "1.1")
+        self.write_doc("02-architecture/architecture.md", "Approved", "1.2",
+                       'inputs:\n  - "01-requirements/requirements.md v1.1"\n')
+        self.write_doc("03-design-review/design-review.md", "Approved", "1.0",
+                       'inputs:\n  - "01-requirements/requirements.md v1.1"\n'
+                       '  - "02-architecture/architecture.md v1.1"\nverdict: "Not ready"\n')
+        result = story_status("SHOP-1", self.root)
+        arch, review = result["phases"][1], result["phases"][2]
+        self.assertEqual(arch["outdated"], [])
+        self.assertEqual(review["outdated"], ["02-architecture/architecture.md v1.1 is now v1.2"])
+        self.assertEqual(review["verdict"], "Not ready")
+        self.assertEqual(result["next_phase"], "design-review")  # approved, but must run again
+        # Once the review is redone against v1.2, the story moves on.
+        self.write_doc("03-design-review/design-review.md", "Approved", "1.1",
+                       'inputs: ["01-requirements/requirements.md v1.1", "02-architecture/architecture.md v1.2"]\n')
+        self.assertEqual(story_status("SHOP-1", self.root)["next_phase"], "implementation-plan")
+
+    def test_front_matter_lists(self):
+        text = '---\ninputs:                # note\n  - "a.md v1.0"\n  - b.md v2\nmodel: x\n---\n'
+        self.assertEqual(front_matter_list(text, "inputs"), ["a.md v1.0", "b.md v2"])
+        self.assertEqual(front_matter_list("---\ninputs: []\n---\n", "inputs"), [])
+        self.assertEqual(front_matter_list("no front matter", "inputs"), [])
+        self.assertEqual(parse_input("02-architecture/architecture.md v1.1"),
+                         ("02-architecture/architecture.md", "1.1"))
+        self.assertIsNone(parse_input("something else"))
 
     def test_new_story_starts_with_requirements(self):
         result = story_status("SHOP-1", self.root)

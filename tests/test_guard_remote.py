@@ -49,7 +49,7 @@ ALLOWED = [
     "gh pr view 3",
     "gh pr list",
     "gh api repos/o/r/pulls",
-    "python scripts/read_story.py samples/x.docx",
+    "python scripts/read_story.py story/x.docx",
 ]
 
 

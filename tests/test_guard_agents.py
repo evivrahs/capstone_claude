@@ -100,6 +100,17 @@ class HookTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertIn("architect may write only inside docs/sdlc/<STORY-ID>/02-architecture/", result.stderr)
 
+    def test_design_reviewer_writes_only_its_review(self):
+        template = (REPO / ".claude" / "skills" / "design-review" / "template.md").read_text(encoding="utf-8")
+        review = self.path("docs/sdlc/SHOP-1/03-design-review/design-review.md")
+        ok = self.run_hook("Write", {"file_path": review, "content": template}, agent="design-reviewer")
+        self.assertEqual(ok.returncode, 0, ok.stderr)
+        # It reviews the architecture but may never change it.
+        arch = self.path("docs/sdlc/SHOP-1/02-architecture/architecture.md")
+        result = self.run_hook("Edit", {"file_path": arch, "new_string": "x"}, agent="design-reviewer")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("design-reviewer may write only inside docs/sdlc/<STORY-ID>/03-design-review/", result.stderr)
+
     def test_implementer_may_also_write_code(self):
         for rel in ("shop/app/main.py", "docs/sdlc/SHOP-1/05-implementation/implementation.md"):
             with self.subTest(rel=rel):
