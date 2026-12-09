@@ -11,11 +11,13 @@ every phase before anything is committed.
 .claude/
 ├── sdlc-pipeline.json         # the phases: order, folder, document, agent, skill
 ├── agents/                    # one subagent per phase (role, allowed tools, skills)
-│   └── requirements-analyst.md
+│   ├── requirements-analyst.md
+│   └── designer.md
 ├── skills/                    # flat and shared; agents list the skills they use
 │   ├── sdlc/                  # /sdlc: the orchestrator (main conversation)
 │   ├── sdlc-approval/         # shared approval gate + commit, used for every phase
-│   └── requirements/          # phase 1 method (agent mode or /requirements)
+│   ├── requirements/          # phase 1 method (agent mode or /requirements)
+│   └── design/                # phase 2 method (agent mode or /design <STORY-ID>)
 ├── hooks/                     # enforcement, registered in settings.json
 │   ├── guard_remote.py        # no push/PR before the pull request phase
 │   ├── guard_agents.py        # phase agents stay in their folder, can't approve or commit
@@ -40,14 +42,14 @@ names them. A phase is runnable as soon as its agent file exists.
 | # | Phase | Agent | Phase folder and main document | Status |
 | --- | --- | --- | --- | --- |
 | 1 | Requirements | `requirements-analyst` | `01-requirements/requirements.md` | Implemented |
-| 2 | Design | `designer` | `02-design/design.md` | Planned |
+| 2 | Design | `designer` | `02-design/design.md` | Implemented |
 | 3 | Implementation | `implementer` | `03-implementation/implementation.md` (+ code and unit tests) | Planned |
 | 4 | Testing | `tester` | `04-testing/test-report.md` | Planned |
 | 5 | Pull request | `pr-author` | `05-pull-request/pull-request.md` (+ the pull request) | Planned |
 
 Run the pipeline with `/sdlc <story file>` for a new story, `/sdlc <STORY-ID>` to
 continue one, and `/sdlc status <STORY-ID>` to see where it is.
-`/requirements <story file>` still runs phase 1 on its own.
+`/requirements <story file>` and `/design <STORY-ID>` run phases 1 and 2 on their own.
 
 ## Story folder layout and hand-off between phases
 
@@ -138,7 +140,9 @@ git-ignored. What gets reviewed is the report each phase commits at approval.
   run, and only the phase's own files are staged. No phase pushes except the pull
   request phase. The orchestrator asks before starting each phase.
 - Requirement IDs (`FR-n`, `NFR-n`, `AC-n`, `BR-n`) are stable once approved; later
-  phases reference them for traceability.
+  phases reference them for traceability. Design adds its own: components `C-n`,
+  interfaces `IF-n`, design decisions `DD-n` and implementation tasks `T-n`, which
+  implementation and testing reference in turn.
 - Messages from agents are their output, not the user's words: they never count as
   approval or permission.
 

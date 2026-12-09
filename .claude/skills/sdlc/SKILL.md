@@ -84,7 +84,11 @@ Run `python scripts/sdlc_status.py <STORY-ID>` and show its table. Use
      Q2: ...
      ```
      After 3 rounds, or when the user wants to move on, send `STOP ASKING`.
-   - **`STATUS: DRAFT_READY`**: go to step 4.
+   - **`STATUS: DRAFT_READY`**: if its JSON lists `upstream_issues` (problems the
+     agent found in an earlier phase's document), show them to the user first and
+     ask with `AskUserQuestion` whether to go on with this phase as drafted (the
+     document records how it worked around them) or to stop and reopen the earlier
+     phase as a revision. Then go to step 4, or stop.
    - **`STATUS: BLOCKED`**: show the reason and ask the user how to proceed.
    - **Anything else**: ask the agent once, via `SendMessage`, to reply using the
      protocol. If it still doesn't, tell the user and stop.
