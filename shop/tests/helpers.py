@@ -82,9 +82,18 @@ class Result(NamedTuple):
         return [value for key, value in self.headers if key.lower() == name.lower()]
 
 
+SAME_ORIGIN = "http://127.0.0.1:8000"
+
+
 def call(app, method: str, path: str, form=None, cookie: str | None = None,
-         headers: dict | None = None, body: bytes | None = None) -> Result:
-    """Call a WSGI app in process (no sockets). ``form`` is a dict or a list of pairs."""
+         headers: dict | None = None, body: bytes | None = None,
+         origin: str | None = SAME_ORIGIN) -> Result:
+    """Call a WSGI app in process (no sockets). ``form`` is a dict or a list of pairs.
+
+    A POST carries ``Origin: <origin>`` like a browser's same-origin form post (CR-1);
+    pass ``origin=None`` to send no Origin header (non-browser client). An
+    ``HTTP_ORIGIN`` in ``headers`` overrides it.
+    """
     path, _, query = path.partition("?")
     if form is not None:
         body = urlencode(form, encoding="utf-8").encode("ascii")
@@ -99,6 +108,8 @@ def call(app, method: str, path: str, form=None, cookie: str | None = None,
     }
     if method == "POST":
         environ["CONTENT_TYPE"] = "application/x-www-form-urlencoded"
+        if origin is not None:
+            environ["HTTP_ORIGIN"] = origin
     if cookie is not None:
         environ["HTTP_COOKIE"] = cookie
     for name, value in (headers or {}).items():

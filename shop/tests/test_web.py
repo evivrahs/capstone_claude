@@ -123,7 +123,7 @@ class RequestHandlingTest(WebTestCase):
                 self.assertEqual(result.status, status)
                 self.assertIn("default-src 'none'", result.header("Content-Security-Policy"))
                 self.assertEqual(result.header("X-Content-Type-Options"), "nosniff")
-                self.assertEqual(result.header("Referrer-Policy"), "no-referrer")
+                self.assertEqual(result.header("Referrer-Policy"), "same-origin")
                 self.assertEqual(result.header("Content-Type"), "text/html; charset=utf-8")
         self.assertIn("Something went wrong. Please try again.", server_error.body)
         self.assertNotIn("boom", server_error.body)
@@ -150,16 +150,49 @@ class RequestHandlingTest(WebTestCase):
         self.assertEqual(result.status, 303)
 
     def test_dr4_foreign_referer_rejected(self):
-        result = call(self.app, "POST", "/signin", {"customer_id": "cust-a"},
+        result = call(self.app, "POST", "/signin", {"customer_id": "cust-a"}, origin=None,
                       headers={"HTTP_REFERER": "http://evil.example/page"})
         self.assertEqual(result.status, 403)
-        same = call(self.app, "POST", "/signin", {"customer_id": "cust-a"},
+        same = call(self.app, "POST", "/signin", {"customer_id": "cust-a"}, origin=None,
                     headers={"HTTP_REFERER": "http://127.0.0.1:8000/signin"})
         self.assertEqual(same.status, 303)
 
     def test_dr4_no_origin_allowed(self):
-        result = call(self.app, "POST", "/signin", {"customer_id": "cust-a"})
+        result = call(self.app, "POST", "/signin", {"customer_id": "cust-a"}, origin=None)
         self.assertEqual(result.status, 303)
+
+    def test_dr4_null_origin_rejected(self):
+        """DR-4, CR-1: "Origin: null" (sandboxed frame, data: page) is refused with 403."""
+        order_id = self.place()
+        for path, form in ((f"/dispatch/orders/{order_id}/status", {"status": "delivered"}),
+                           ("/signin", {"customer_id": "cust-b"}),
+                           (f"/orders/{order_id}/note", {"note": "evil"})):
+            with self.subTest(path=path):
+                result = call(self.app, "POST", path, form, cookie=A, origin="null")
+                self.assertEqual(result.status, 403)
+                self.assertIn("Cross-site request rejected.", result.body)
+                self.assertIsNone(result.header("Set-Cookie"))
+        stored = self.stored(order_id)
+        self.assertEqual(stored.status, OrderStatus.PLACED)
+        self.assertEqual(stored.delivery_note, "Side gate is open")
+
+    def test_cr1_referrer_policy_keeps_same_origin_posts_working(self):
+        """DR-4, CR-1: the Referrer-Policy sent is not no-referrer, and every POST
+        route accepts the browser's same-origin Origin header."""
+        page = call(self.app, "GET", "/signin")
+        self.assertNotEqual(page.header("Referrer-Policy"), "no-referrer")
+        signin = call(self.app, "POST", "/signin", {"customer_id": "cust-a"},
+                      origin="http://127.0.0.1:8000")
+        self.assertEqual(signin.status, 303)
+        order_id = self.place()
+        note = call(self.app, "POST", f"/orders/{order_id}/note", {"note": "Ring twice"},
+                    cookie=A, origin="http://127.0.0.1:8000")
+        self.assertEqual(note.status, 303)
+        status = call(self.app, "POST", f"/dispatch/orders/{order_id}/status",
+                      {"status": "delivered"}, origin="http://127.0.0.1:8000")
+        self.assertEqual(status.status, 303)
+        self.assertEqual(self.stored(order_id).delivery_note, "Ring twice")
+        self.assertEqual(self.stored(order_id).status, OrderStatus.DELIVERED)
 
 
 class CustomerRoutesTest(WebTestCase):

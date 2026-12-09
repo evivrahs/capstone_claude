@@ -72,7 +72,10 @@ The tests need no network, no server and no setup. They use temporary SQLite fil
 - Notes are stored exactly as entered (after trimming) and escaped whenever they are
   shown. Pages are sent with a Content-Security-Policy that allows no scripts.
 - A POST whose `Origin` header (or, without it, `Referer` header) names another site
-  is refused with 403. There is **no CSRF token**: requests without either header
+  (including `Origin: null`) is refused with 403. Pages are sent with
+  `Referrer-Policy: same-origin`, so the browser keeps the real `Origin` on the
+  app's own form posts; `no-referrer` would turn it into `null` and every form would
+  be refused. There is **no CSRF token**: requests without either header
   (for example from scripts) are accepted.
 - Notes and addresses are never written to the logs, and never put in URLs. The log
   has one line per request: method, route, status and duration.

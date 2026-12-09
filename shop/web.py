@@ -37,7 +37,11 @@ SECURITY_HEADERS = [
      "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; "
      "base-uri 'none'; frame-ancestors 'none'"),
     ("X-Content-Type-Options", "nosniff"),
-    ("Referrer-Policy", "no-referrer"),
+    # Must not be "no-referrer" while check_same_origin exists: under that policy
+    # browsers send "Origin: null" on same-origin form posts, which the check
+    # rejects (CR-1). "same-origin" keeps the real Origin on our own posts and sends
+    # no Referer to other sites. No note or address is ever in a URL (NFR-3).
+    ("Referrer-Policy", "same-origin"),
 ]
 MSG_SERVER_ERROR = "Something went wrong. Please try again."
 MSG_PAGE_NOT_FOUND = "Page not found."
@@ -326,8 +330,9 @@ def log_rejection(error: ShopError, template: str) -> None:
 def check_same_origin(environ: dict) -> None:
     """DR-4: refuse a POST whose Origin (or, without it, Referer) is another site.
 
-    When both headers are absent the POST is allowed (non-browser clients). This is
-    not a CSRF token; see shop/README.md.
+    When both headers are absent the POST is allowed (non-browser clients). An
+    ``Origin: null`` (sandboxed frames, data: pages) is rejected like any other
+    foreign origin. This is not a CSRF token; see shop/README.md.
     """
     expected = f"{environ.get('wsgi.url_scheme', 'http')}://{request_host(environ)}".lower()
     origin = environ.get("HTTP_ORIGIN")

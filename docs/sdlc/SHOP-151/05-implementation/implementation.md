@@ -3,21 +3,21 @@ story_id: SHOP-151
 title: "Add a delivery note to an order"
 phase: implementation
 status: Approved               # Draft | Approved
-version: "1.0"
+version: "1.1"
 inputs:
   - "01-requirements/requirements.md v1.0"
   - "02-architecture/architecture.md v1.0"
   - "03-design-review/design-review.md v1.0"
   - "04-implementation-plan/implementation-plan.md v1.0"
 tasks_done: "13/13"
-files_changed: 23
-tests_passed: 107
+files_changed: 4
+tests_passed: 109
 tests_failed: 0
 tests_skipped: 0
 prepared_by: Implementation agent (/implement skill)
 model: claude-opus-5-5
 approved_by: Vivek Sharma
-approved_on: 2026-12-09        # YYYY-MM-DD
+approved_on: 2026-12-09  # YYYY-MM-DD
 open_questions: 0
 tools_used_source: "tool-usage log"
 tools_used:
@@ -31,25 +31,28 @@ tools_used:
     used_for: "implementer"
   - by: implementer
     tool: Bash
-    calls: 28
-    used_for: "git status, cat docs/sdlc/SHOP-151/04-implementation-plan/implementation-plan.md, sed -n, awk /^## .*[Aa]cceptance/,/^## 1[0-9]|^## [7-9]\\. A/, grep -n (+8 more)"
-  - by: implementer
-    tool: Read
-    calls: 2
-    used_for: "bewgf1j7j.txt, bbyhwq7tx.txt"
-  - by: implementer
-    tool: Write
-    calls: 15
-    used_for: "shop/store.py, shop/tests/helpers.py, shop/tests/test_store.py, shop/service.py, shop/tests/test_service.py (+10 more)"
+    calls: 8
+    used_for: "git status, sed -n, grep -rn, python -, python -m (+1 more)"
   - by: implementer
     tool: Edit
-    calls: 4
-    used_for: "shop/store.py, shop/service.py, shop/tests/test_service.py, shop/tests/test_views.py"
+    calls: 5
+    used_for: "shop/web.py, shop/tests/helpers.py, shop/README.md"
 ---
 
 # Implementation: SHOP-151 — Add a delivery note to an order
 
 ## 1. Summary
+
+**Version 1.1** fixes one code-review finding, CR-1 (Blocker), and nothing else (see
+section 7). Every page now sends `Referrer-Policy: same-origin` instead of
+`no-referrer`, so a browser's same-origin form post keeps its real `Origin` and
+passes the DR-4 check. The test helper now sends a browser-like `Origin` on every
+POST, and two tests were added (an `Origin: null` POST is refused; same-origin
+posts work and the policy isn't `no-referrer`). The suite runs 109 tests: 109 pass,
+0 fail, 0 skipped. This is a deviation from architecture v1.0 (section 9, DD-6); see
+D-5. CR-2 to CR-7 are not addressed in this version.
+
+The rest of this section describes version 1.0.
 
 The new package `shop/` was built with the standard library only (Python 3.10.6),
 following the plan's 13 tasks in order. All 13 are done. The domain core is a pure
@@ -96,8 +99,25 @@ plan says.
 | IT-11 | Done | — | `shop/tests/test_acceptance.py` (12) | Exactly one `test_ac<n>_` method for each of AC-1 to AC-12. Status changes go through `/dispatch` (IF-7). |
 | IT-12 | Done | — | `shop/tests/test_nfr.py` (6) | NFR-4 measured times on this machine, best of 5: note save 4.5 ms, 500-order sheet 16.0 ms (limits 200 ms and 1 s). The suite passed three runs in a row. See D-4. |
 | IT-13 | Done | `shop/README.md` | — | Covers running the app, database path rules and OneDrive advice, both test commands, stand-ins and "not for deployment", and the Origin check without a CSRF token. |
+| CR-1 (v1.1) | Done | `shop/web.py`, `shop/tests/helpers.py`, `shop/tests/test_web.py`, `shop/README.md` | `shop/tests/test_web.py` (2 added, 3 changed) | Fix for code-review finding CR-1; see sections 6 (D-5) and 7. |
 
 ## 4. Files changed
+
+### Version 1.1 (CR-1)
+
+These are the files to commit with this version.
+
+| File | Change | Task |
+| --- | --- | --- |
+| shop/web.py | Changed: `Referrer-Policy` in `SECURITY_HEADERS` is now `same-origin`, with a comment saying it must not be `no-referrer` while the Origin check exists; the `check_same_origin` docstring notes that `Origin: null` is rejected | CR-1 |
+| shop/tests/helpers.py | Changed: `call()` sends `Origin: http://127.0.0.1:8000` on POST by default (new `origin` parameter; `origin=None` sends none; `HTTP_ORIGIN` in `headers` still overrides) | CR-1 |
+| shop/tests/test_web.py | Changed: expects `same-origin` in `test_security_headers_on_every_response`; `test_dr4_foreign_referer_rejected` and `test_dr4_no_origin_allowed` pass `origin=None`; added `test_dr4_null_origin_rejected` and `test_cr1_referrer_policy_keeps_same_origin_posts_working` | CR-1 |
+| shop/README.md | Changed: the Security section says `Origin: null` is refused and why the policy is `same-origin` | CR-1 |
+
+No file outside `shop/` and this phase folder was changed (`git status --short`
+shows only these four files and `docs/sdlc/SHOP-151/05-implementation/`).
+
+### Version 1.0
 
 | File | Change | Task |
 | --- | --- | --- |
@@ -133,20 +153,26 @@ shows only `shop/` and `docs/sdlc/SHOP-151/05-implementation/`). The generated
 
 ## 5. Test results
 
-Command: `python -m unittest discover -s shop/tests -t .` (from the repository root)
+Version 1.1. Command: `python -m unittest discover -s shop/tests -t .` (from the
+repository root, Python 3.10.6)
 
 ```
-Ran 107 tests in 2.256s
+Ran 109 tests in 2.481s
 
 OK
 ```
 
-Passed 107, failed 0, skipped 0. Three later runs in a row: `Ran 107 tests in
-2.398s OK`, `Ran 107 tests in 2.179s OK`, `Ran 107 tests in 2.311s OK`. The pipeline's
+Passed 109, failed 0, skipped 0. Three later runs in a row: `Ran 109 tests in
+2.659s OK`, `Ran 109 tests in 2.340s OK`, `Ran 109 tests in 2.210s OK`. The pipeline's
 own suite, `python -m unittest discover tests`: `Ran 62 tests ... OK`.
 
+Since the helper now sends `Origin: http://127.0.0.1:8000` on every POST, all
+existing POST tests (acceptance, NFR and web) now go through the browser path of the
+Origin check, not the "no header" path; they all pass unchanged. The "no header" and
+Referer-only paths are still tested with `origin=None`.
+
 Tests per file: `test_store.py` 8, `test_notes.py` 12, `test_service.py` 18,
-`test_views.py` 12, `test_identity.py` 6, `test_web.py` 29, `test_main.py` 4,
+`test_views.py` 12, `test_identity.py` 6, `test_web.py` 31 (was 29), `test_main.py` 4,
 `test_acceptance.py` 12, `test_nfr.py` 6.
 
 ### Acceptance criteria and their tests
@@ -192,11 +218,19 @@ BR-6, BR-7 and BR-8 in `test_service.py`. Each has at least one test whose name 
 | IT-4 (D-1) | After a 0-row conditional `UPDATE`, if the re-read order is still found, owned and Placed, `update_note` raises `RuntimeError` (so the app answers 500) instead of a typed error. | The plan doesn't cover this case. It can only happen if the row changed and changed back between the two statements. Answering 500 is safer than reporting a save that didn't happen. It can't be reached in the single-threaded app, so it has no test. |
 | IT-6 (D-2) | The DR-3 case "a cookie value containing `;`" is tested on the validator (`valid_customer_id("a;b")` is False) and on `POST /signin` (400, no cookie), not as a cookie header. | In a `Cookie` header, `;` separates pairs, so `shop_customer=a;b` is read as the value `a` followed by a separate pair `b`. A value containing `;` can't reach the app through the cookie. The test explains this. |
 | IT-7 (D-3) | Form parsing decodes percent-escapes strictly (`parse_qsl(..., errors="strict")`), so a percent-encoded byte sequence that isn't UTF-8 (`note=%FF%FE`) also gets 400. | Browsers percent-encode form bodies, so checking only `body.decode("utf-8")` (the plan's step) would let invalid UTF-8 through as U+FFFD replacement characters, against BR-9 and the "not valid UTF-8 → 400" rule in architecture section 6. Both forms are tested. |
+| CR-1 (D-5, v1.1) | Every response sends `Referrer-Policy: same-origin`. Architecture v1.0 section 9 (DD-6 defence in depth) and the plan (IT-7, "as in architecture section 9") name `no-referrer`. | Code-review finding CR-1 (Blocker): under `no-referrer` the Fetch standard has browsers send `Origin: null` on POST form submissions, same-origin included, and the DR-4 check rejects `null`, so every form got 403 in a browser. `same-origin` keeps the real Origin on the app's own posts and still sends no Referer to other sites; no note or address is ever in a URL, so NFR-3 still holds. The user chose to fix this in code only and record it as a deviation; the architecture document was not reopened. |
 | IT-12 (D-4) | The NFR-4 test seeds its 500 orders with one `executemany` on the store's connection (`store._conn`), not through 500 `place_order` calls. The NFR-2 test also patches `socket.socket.connect_ex`. | Seeding: speed only (one transaction instead of 500); the measured operations still go through the service and the WSGI app. `connect_ex`: one more way to open a connection, so the check is stricter. `test_store.py` also uses `store._conn` for the CHECK-constraint and `user_version` tests. |
 
 ## 7. Review findings fixed
 
-None. This is the first version.
+From `06-review/code-review.md` v1.0 (verdict Not ready). The user chose to fix CR-1
+only in this version.
+
+| Finding | Severity | Fix | Tests |
+| --- | --- | --- | --- |
+| CR-1 | Blocker | `shop/web.py`: `Referrer-Policy: same-origin` instead of `no-referrer`, with a comment at `SECURITY_HEADERS` that it must not be `no-referrer` while the Origin check exists. `Origin: null` is still rejected (no exception added). `shop/tests/helpers.py`: `call()` sends a browser-like `Origin: http://127.0.0.1:8000` on POST by default, with `origin=None` to opt out. README Security section updated. Recorded as deviation D-5. | `test_web.py :: test_dr4_null_origin_rejected` (403 on dispatch, sign-in and note save, no cookie set, order unchanged); `test_web.py :: test_cr1_referrer_policy_keeps_same_origin_posts_working`; `test_security_headers_on_every_response` now expects `same-origin`; the whole suite's POSTs now carry the same-origin header. |
+| CR-2 | Minor | Not fixed (user's decision). | — |
+| CR-3 to CR-7 | Note | Not fixed (user's decision). | — |
 
 ## 8. Known issues and limitations
 
@@ -211,7 +245,15 @@ None. This is the first version.
   large: about 5 ms against 200 ms, and about 16 ms against 1 s.
 - Unicode format characters (category Cf, such as right-to-left override) are
   accepted in notes, because BR-4 covers Cc only (R-4, accepted).
-- The browser smoke test (architecture section 14) is for phase 7.
+- The browser smoke test (architecture section 14) is for phase 7. The CR-1 fix is
+  tested in process only: the tests show the app sends `same-origin` and accepts a
+  same-origin `Origin`, but how a real browser fills in `Origin` under that policy
+  is checked only by that smoke test.
+- Open code-review findings, not fixed by the user's choice: CR-2 (Minor, no `Host`
+  check, so DNS rebinding gets round the localhost-only binding) and the Notes
+  CR-3 to CR-7.
+- Architecture v1.0 section 9 still names `Referrer-Policy: no-referrer` (see D-5
+  and the upstream issue in the hand-off).
 
 ## 9. Change history
 
@@ -219,3 +261,5 @@ None. This is the first version.
 | --- | --- | --- | --- |
 | 1.0 | 2026-12-09 | First implementation: IT-1 to IT-13 | Implementation agent |
 | 1.0 | 2026-12-09 | Approved | Vivek Sharma |
+| 1.1 | 2026-12-09 | Fix code-review CR-1 (Blocker): `Referrer-Policy: same-origin`, browser-like Origin in the test helper, `Origin: null` test; deviation D-5 | Implementation agent |
+| 1.1 | 2026-12-09 | Approved | Vivek Sharma |
