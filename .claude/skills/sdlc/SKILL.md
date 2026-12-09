@@ -55,7 +55,11 @@ Run `python scripts/sdlc_status.py <STORY-ID>` and show its table. Use
 
 ## 3. Run the phase
 
-1. Run `python scripts/tool_usage.py start`; keep the timestamp as **PHASE_START**.
+1. Run `python scripts/tool_usage.py start --phase <phase id> --story <STORY-ID>`
+   (leave out `--story` while you don't know it yet). From then on, every tool
+   call in this conversation, yours and the phase agent's, is logged as part of
+   this phase. Run it again whenever you resume the phase in a new conversation,
+   and once more with `--story` as soon as the agent reports the story ID.
 2. Check the inputs: every earlier phase's document must be `Approved` (from
    `sdlc_status.py`), committed, and unchanged (`git status --short -- <path>`
    prints nothing). If one isn't, stop and tell the user; a phase never builds on
@@ -80,7 +84,11 @@ Run `python scripts/sdlc_status.py <STORY-ID>` and show its table. Use
      Q2: ...
      ```
      After 3 rounds, or when the user wants to move on, send `STOP ASKING`.
-   - **`STATUS: DRAFT_READY`**: go to step 4.
+   - **`STATUS: DRAFT_READY`**: if its JSON lists `upstream_issues` (problems the
+     agent found in an earlier phase's document), show them to the user first and
+     ask with `AskUserQuestion` whether to go on with this phase as drafted (the
+     document records how it worked around them) or to stop and reopen the earlier
+     phase as a revision. Then go to step 4, or stop.
    - **`STATUS: BLOCKED`**: show the reason and ask the user how to proceed.
    - **Anything else**: ask the agent once, via `SendMessage`, to reply using the
      protocol. If it still doesn't, tell the user and stop.
@@ -90,7 +98,7 @@ Run `python scripts/sdlc_status.py <STORY-ID>` and show its table. Use
 ## 4. Approval gate
 
 Follow `.claude/skills/sdlc-approval/SKILL.md` for this STORY-ID and phase, with
-PHASE_START and the agent's summary. For "Request changes", send
+the agent's summary. For "Request changes", send
 `CHANGES: <request>` to the same agent and go back to step 3.4.
 
 Before the gate, read the document's front matter and check the agent left
@@ -99,7 +107,8 @@ and reset those fields before continuing.
 
 ## 5. Next phase
 
-After the commit, run `python scripts/sdlc_status.py <STORY-ID>` again and show it.
+After the commit, run `python scripts/sdlc_status.py <STORY-ID>` again and show it;
+it lists each approved phase's tool-usage report.
 If there's a next phase, ask whether to start it now (step 2's question). Never run
 two phases without asking in between.
 

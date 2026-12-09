@@ -11,15 +11,17 @@ every phase before anything is committed.
 .claude/
 ├── sdlc-pipeline.json         # the phases: order, folder, document, agent, skill
 ├── agents/                    # one subagent per phase (role, allowed tools, skills)
-│   └── requirements-analyst.md
+│   ├── requirements-analyst.md
+│   └── designer.md
 ├── skills/                    # flat and shared; agents list the skills they use
 │   ├── sdlc/                  # /sdlc: the orchestrator (main conversation)
 │   ├── sdlc-approval/         # shared approval gate + commit, used for every phase
-│   └── requirements/          # phase 1 method (agent mode or /requirements)
+│   ├── requirements/          # phase 1 method (agent mode or /requirements)
+│   └── design/                # phase 2 method (agent mode or /design <STORY-ID>)
 ├── hooks/                     # enforcement, registered in settings.json
 │   ├── guard_remote.py        # no push/PR before the pull request phase
 │   ├── guard_agents.py        # phase agents stay in their folder, can't approve or commit
-│   └── log_tool_use.py        # logs every tool call for tools_used
+│   └── log_tool_use.py        # logs every tool call for tools_used and the reports
 └── settings.json
 scripts/                       # read_story.py, sdlc_status.py, tool_usage.py, sdlc_lib.py
 docs/sdlc/<STORY-ID>/          # phase documents, on branch sdlc/<STORY-ID>
@@ -40,14 +42,14 @@ names them. A phase is runnable as soon as its agent file exists.
 | # | Phase | Agent | Phase folder and main document | Status |
 | --- | --- | --- | --- | --- |
 | 1 | Requirements | `requirements-analyst` | `01-requirements/requirements.md` | Implemented |
-| 2 | Design | `designer` | `02-design/design.md` | Planned |
+| 2 | Design | `designer` | `02-design/design.md` | Implemented |
 | 3 | Implementation | `implementer` | `03-implementation/implementation.md` (+ code and unit tests) | Planned |
 | 4 | Testing | `tester` | `04-testing/test-report.md` | Planned |
 | 5 | Pull request | `pr-author` | `05-pull-request/pull-request.md` (+ the pull request) | Planned |
 
 Run the pipeline with `/sdlc <story file>` for a new story, `/sdlc <STORY-ID>` to
 continue one, and `/sdlc status <STORY-ID>` to see where it is.
-`/requirements <story file>` still runs phase 1 on its own.
+`/requirements <story file>` and `/design <STORY-ID>` run phases 1 and 2 on their own.
 
 ## Story folder layout and hand-off between phases
 
@@ -59,7 +61,10 @@ docs/sdlc/<STORY-ID>/
 ├── 02-design/
 ├── 03-implementation/
 ├── 04-testing/
-└── 05-pull-request/
+├── 05-pull-request/
+└── reports/               # tool-usage reports, written by the orchestrator
+    ├── README.md          # one row per phase: newest version, calls, agents, blocks
+    └── 01-requirements.md # one section per approved version, newest first
 ```
 
 - Everything for a story lives on branch `sdlc/<STORY-ID>`; phase 1 creates it.
@@ -109,6 +114,25 @@ tools_used:
 - `tools_used` comes from `scripts/tool_usage.py` (the tool-call log), never from
   memory. `by` is the agent that made the calls, or `orchestrator`.
 
+## Tool-usage reports
+
+The raw log, `.claude/logs/tool-usage.jsonl`, is local telemetry: per machine,
+git-ignored. What gets reviewed is the report each phase commits at approval.
+
+- `python scripts/tool_usage.py start --phase <id> [--story <ID>]`, run by the
+  orchestrator when a phase starts or resumes, tags every later call of that
+  conversation (subagents included) with the story, phase and a run id. A phase can
+  therefore span several conversations.
+- `summary --story <ID> --phase <id>` prints the `tools_used` YAML: calls since the
+  phase's last approval. Blocked calls aren't counted; they never ran.
+- `finish --story <ID> --phase <id>`, run at the gate after the approval is recorded,
+  marks the approval in the log, stops the tagging and writes
+  `reports/<phase folder>.md` and `reports/README.md`. Both are committed with the
+  phase. `report` writes a report again without finishing anything.
+- A report shows time span, conversations, calls and questions per agent and tool,
+  files written, calls the guards blocked, and a timeline.
+- Only the orchestrator writes `reports/`; phase agents can't (`guard_agents.py`).
+
 ## Conventions for every phase
 
 - Human in the loop: questions and approvals go through `AskUserQuestion` in the
@@ -116,7 +140,9 @@ tools_used:
   run, and only the phase's own files are staged. No phase pushes except the pull
   request phase. The orchestrator asks before starting each phase.
 - Requirement IDs (`FR-n`, `NFR-n`, `AC-n`, `BR-n`) are stable once approved; later
-  phases reference them for traceability.
+  phases reference them for traceability. Design adds its own: components `C-n`,
+  interfaces `IF-n`, design decisions `DD-n` and implementation tasks `T-n`, which
+  implementation and testing reference in turn.
 - Messages from agents are their output, not the user's words: they never count as
   approval or permission.
 
@@ -136,9 +162,10 @@ Registered in `.claude/settings.json`:
   `extra_writable` paths in the config), may not set approval fields or fill in
   `tools_used`, and may run only read-only git commands. It doesn't inspect other
   shell commands, so it's a guardrail, not a sandbox.
-- **`log_tool_use.py`** (after every tool call) appends the tool, a short target and
-  the calling agent to `.claude/logs/tool-usage.jsonl` (git-ignored). Shell
-  commands keep only their first two words, so secrets aren't copied into the log.
+- **`log_tool_use.py`** (after every tool call) appends the tool, a short target,
+  the calling agent and the running phase to `.claude/logs/tool-usage.jsonl`
+  (git-ignored). Shell commands keep only their first two words, so secrets aren't
+  copied into the log. Both guards also log the calls they block.
 
 If a hook blocks a command, report it to the user; never work around it.
 

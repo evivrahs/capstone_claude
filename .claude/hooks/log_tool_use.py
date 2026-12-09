@@ -2,12 +2,22 @@
 """PostToolUse hook: record every tool call in .claude/logs/tool-usage.jsonl.
 
 Each phase of the SDLC pipeline lists the tools it used in its document's front
-matter. That list comes from this log (via scripts/tool_usage.py), not from the
-agent's memory, so it shows what actually ran.
+matter and in a report under docs/sdlc/<STORY-ID>/reports/. Both come from this
+log (via scripts/tool_usage.py), not from the agent's memory, so they show what
+actually ran.
 
 One JSON line per call: time (UTC), session id, tool name and a short target.
 The target is deliberately short so secrets in commands are not copied into the
 log: for shell commands only the first two words are kept.
+
+Tagging: a call made by a subagent carries its `agent_type` and `agent_id`. A call
+made while a pipeline phase is running also carries `story`, `phase` and `run`.
+`python scripts/tool_usage.py start` leaves a pending marker in
+.claude/logs/active/; the first call this hook sees afterwards (the `start`
+command itself) claims it for its session, and every later call of that session,
+subagents included, is tagged with it until `tool_usage.py finish` removes it.
+
+The guard hooks use `record()` too, to log the calls they block.
 
 The hook never blocks anything; on any error it exits 0 silently.
 """
@@ -23,7 +33,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 LOG_REL = Path(".claude") / "logs" / "tool-usage.jsonl"
+ACTIVE_REL = LOG_REL.parent / "active"
 
+# Bookkeeping events Claude Code reports as tool calls; they are not work.
+SKIP_TOOLS = {"SubagentHandback"}
 
 DIR_CHANGES = {"cd", "pushd", "set-location", "sl", "chdir"}
 
@@ -78,25 +91,70 @@ def target_for(tool: str, tool_input: dict, root: Path) -> str:
     return ""
 
 
+def _read_json(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def phase_tags(root: Path, session: str) -> dict:
+    """`story`, `phase` and `run` of the pipeline phase this session is running."""
+    active = root / ACTIVE_REL
+    if not session or not active.is_dir():
+        return {}
+    mine = active / (re.sub(r"[^\w-]", "_", session) + ".json")
+    current = _read_json(mine)
+    for pending in sorted(active.glob("pending-*.json")):
+        new = _read_json(pending)
+        try:
+            pending.unlink()  # whoever removes it owns it
+        except OSError:
+            continue
+        if not new.get("phase") or not new.get("run"):
+            continue
+        same_phase = current.get("phase") == new["phase"]
+        story_fits = not current.get("story") or not new.get("story") or current["story"] == new["story"]
+        if current.get("run") and same_phase and story_fits:
+            # Same phase restarted (e.g. once the story ID is known): keep one run.
+            new = {**new, "run": current["run"], "story": new.get("story") or current.get("story")}
+        current = new
+        mine.write_text(json.dumps(current), encoding="utf-8")
+    return {k: current[k] for k in ("story", "phase", "run") if current.get(k)}
+
+
+def record(payload: dict, root: Path, extra: dict | None = None) -> None:
+    """Append one log line for a tool call described by a hook payload."""
+    tool = payload.get("tool_name", "")
+    session = payload.get("session_id", "")
+    entry = {
+        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "session": session,
+        "tool": tool,
+        "target": target_for(tool, payload.get("tool_input") or {}, root),
+    }
+    # Set by Claude Code when a subagent made the call; absent in the main conversation.
+    for key in ("agent_type", "agent_id"):
+        if payload.get(key):
+            entry[key] = payload[key]
+    entry.update(phase_tags(root, session))
+    entry.update(extra or {})
+    log = root / LOG_REL
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry) + "\n")
+
+
+def project_root(payload: dict) -> Path:
+    return Path(os.environ.get("CLAUDE_PROJECT_DIR") or payload.get("cwd") or ".")
+
+
 def main() -> int:
     try:
         payload = json.load(sys.stdin)
-        root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or payload.get("cwd") or ".")
-        tool = payload.get("tool_name", "")
-        entry = {
-            "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "session": payload.get("session_id", ""),
-            "tool": tool,
-            "target": target_for(tool, payload.get("tool_input") or {}, root),
-        }
-        # Set by Claude Code when a subagent made the call; absent in the main conversation.
-        for key in ("agent_type", "agent_id"):
-            if payload.get(key):
-                entry[key] = payload[key]
-        log = root / LOG_REL
-        log.parent.mkdir(parents=True, exist_ok=True)
-        with log.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(entry) + "\n")
+        if payload.get("tool_name") not in SKIP_TOOLS:
+            record(payload, project_root(payload))
     except Exception:  # never get in the way of the tool call
         pass
     return 0

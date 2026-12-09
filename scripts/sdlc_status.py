@@ -3,7 +3,8 @@
 
 For each phase in .claude/sdlc-pipeline.json it reports whether the phase can run
 (its agent exists in .claude/agents/), and the status and version of its document
-from the front matter. It also names the next phase to run.
+from the front matter, and its tool-usage report if there is one. It also names
+the next phase to run.
 
 Usage:
   python scripts/sdlc_status.py SHOP-142          # table for people
@@ -20,7 +21,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from sdlc_lib import REPO, PipelineConfigError, document_path, front_matter, load_pipeline  # noqa: E402
+from sdlc_lib import REPO, PipelineConfigError, document_path, front_matter, load_pipeline, report_path  # noqa: E402
 
 STORY_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
@@ -44,6 +45,7 @@ def story_status(story: str, root: Path = REPO) -> dict:
             "version": fm.get("version", ""),
             "approved_by": fm.get("approved_by", ""),
             "approved_on": fm.get("approved_on", ""),
+            "report": report_path(config, story, p) if (root / report_path(config, story, p)).is_file() else "",
         }
         phases.append(entry)
         if next_phase is None and status.lower() != "approved":
@@ -87,7 +89,8 @@ def main(argv: list[str] | None = None) -> int:
         runnable = "" if p["runnable"] else "  [agent not built yet]"
         version = f" v{p['version']}" if p["version"] else ""
         approved = f" by {p['approved_by']} on {p['approved_on']}" if p["status"].lower() == "approved" else ""
-        print(f"  {p['number']}. {p['id']:<15} {p['status']}{version}{approved}{runnable}")
+        report = f"  (tool usage: {p['report']})" if p["report"] else ""
+        print(f"  {p['number']}. {p['id']:<15} {p['status']}{version}{approved}{runnable}{report}")
     print(f"Next phase: {result['next_phase'] or 'none, all phases approved'}")
     return 0
 

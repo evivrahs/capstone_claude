@@ -21,7 +21,8 @@ Input: `$ARGUMENTS`
   are the orchestrator's job.
 - **Standalone mode**: the user ran `/requirements` in the main conversation. Ask
   questions yourself with `AskUserQuestion`. First run
-  `python scripts/tool_usage.py start` and keep the timestamp as PHASE_START. After
+  `python scripts/tool_usage.py start --phase requirements`, and again with
+  `--story <STORY-ID>` added once step 2 has found the ID. After
   step 5, follow the shared approval skill, `.claude/skills/sdlc-approval/SKILL.md`,
   for phase `requirements`.
 

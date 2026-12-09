@@ -58,6 +58,11 @@ class HookTests(unittest.TestCase):
         result = self.run_hook("Bash", {"command": "git add . && git commit -m x"})
         self.assertEqual(result.returncode, 2)
         self.assertIn("git add, git commit", result.stderr)
+        log = self.root / ".claude" / "logs" / "tool-usage.jsonl"
+        entry = json.loads(log.read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual(entry["agent_type"], "requirements-analyst")
+        self.assertIn("guard_agents: requirements-analyst may run only read-only git", entry["blocked"])
+        self.assertEqual(entry["target"], "git add")
         self.assertEqual(self.run_hook("PowerShell", {"command": "git switch -c sdlc/X"}).returncode, 2)
 
     def test_writes_limited_to_phase_folder(self):
@@ -71,6 +76,21 @@ class HookTests(unittest.TestCase):
                 result = self.run_hook("Edit", {"file_path": self.path(rel), "new_string": "x"})
                 self.assertEqual(result.returncode, 2)
                 self.assertIn("may write only inside", result.stderr)
+
+    def test_designer_stays_in_design_folder(self):
+        # A draft made from the template must pass: the template has no approval in it.
+        template = (REPO / ".claude" / "skills" / "design" / "template.md").read_text(encoding="utf-8")
+        design = self.path("docs/sdlc/SHOP-1/02-design/design.md")
+        ok = self.run_hook("Write", {"file_path": design, "content": template}, agent="designer")
+        self.assertEqual(ok.returncode, 0, ok.stderr)
+        diagram = self.path("docs/sdlc/SHOP-1/02-design/flows.mmd")
+        self.assertEqual(self.run_hook("Write", {"file_path": diagram, "content": "x"}, agent="designer").returncode, 0)
+        # The approved requirements and the reports are not the designer's to change.
+        for rel in (REQ_DOC, "docs/sdlc/SHOP-1/reports/02-design.md", "src/app.py"):
+            with self.subTest(rel=rel):
+                result = self.run_hook("Edit", {"file_path": self.path(rel), "new_string": "x"}, agent="designer")
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("designer may write only inside docs/sdlc/<STORY-ID>/02-design/", result.stderr)
 
     def test_approval_fields_blocked(self):
         for text in (

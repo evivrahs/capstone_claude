@@ -2,6 +2,7 @@
   "description": "Phases of the SDLC pipeline, in order. Read by the /sdlc orchestrator, scripts/sdlc_status.py and the remote guard hook. A phase is runnable when its agent file exists in .claude/agents/.",
   "branch_prefix": "sdlc/",
   "docs_root": "docs/sdlc",
+  "reports_folder": "reports",
   "phases": [
     {
       "id": "requirements",

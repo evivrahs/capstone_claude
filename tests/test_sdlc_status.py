@@ -44,6 +44,10 @@ class StatusTests(unittest.TestCase):
         result = story_status("SHOP-1", self.root)
         self.assertEqual(result["phases"][0]["approved_by"], "Pat")
         self.assertEqual(result["next_phase"], "design")
+        self.assertEqual(result["phases"][0]["report"], "")
+        self.write_doc("reports/01-requirements.md", "Approved")
+        self.assertEqual(story_status("SHOP-1", self.root)["phases"][0]["report"],
+                         "docs/sdlc/SHOP-1/reports/01-requirements.md")
 
     def test_draft_stays_next(self):
         self.write_doc("01-requirements/requirements.md", "Draft")

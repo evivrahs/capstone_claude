@@ -31,12 +31,32 @@ def load_pipeline(root: Path = REPO) -> dict:
         raise PipelineConfigError(f"cannot read {CONFIG_REL.as_posix()}: {exc}") from exc
     config.setdefault("branch_prefix", "sdlc/")
     config.setdefault("docs_root", "docs/sdlc")
+    config.setdefault("reports_folder", "reports")
     return config
 
 
 def document_path(config: dict, story: str, phase: dict) -> str:
     """Repository-relative path of a phase's main document, with forward slashes."""
     return f"{config['docs_root']}/{story}/{phase['folder']}/{phase['document']}"
+
+
+def find_phase(config: dict, phase_id: str) -> dict:
+    """The phase with this id; PipelineConfigError if there is none."""
+    for p in config["phases"]:
+        if p["id"] == phase_id:
+            return p
+    known = ", ".join(p["id"] for p in config["phases"])
+    raise PipelineConfigError(f"unknown phase '{phase_id}' (known: {known})")
+
+
+def reports_dir(config: dict, story: str) -> str:
+    """Repository-relative folder of a story's tool-usage reports."""
+    return f"{config['docs_root']}/{story}/{config['reports_folder']}"
+
+
+def report_path(config: dict, story: str, phase: dict) -> str:
+    """Repository-relative path of a phase's tool-usage report."""
+    return f"{reports_dir(config, story)}/{phase['folder']}.md"
 
 
 def front_matter(text: str) -> dict[str, str]:

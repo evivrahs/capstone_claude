@@ -131,6 +131,17 @@ def gate_problems(root: Path) -> list[str]:
     return problems
 
 
+def log_blocked(payload: dict, root: Path, reason: str) -> None:
+    """Record the blocked call in the tool-usage log; a blocked call is never logged otherwise."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from log_tool_use import record
+
+        record(payload, root, {"blocked": reason})
+    except Exception:  # logging must never change the guard's decision
+        pass
+
+
 def block(message: str) -> int:
     print(message, file=sys.stderr)
     return 2
@@ -157,6 +168,7 @@ def main() -> int:
     if not problems:
         return 0
 
+    log_blocked(payload, root, f"guard_remote: {action}; " + "; ".join(problems))
     reasons = "\n".join(f"  - {p}" for p in problems)
     return block(
         f"Blocked by the SDLC guardrail: '{action}' changes remote state, which only the "

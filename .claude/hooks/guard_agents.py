@@ -33,6 +33,17 @@ try:
 except ImportError:
     load_pipeline = None
 
+
+def log_blocked(payload: dict, root: Path, reason: str) -> None:
+    """Record the blocked call in the tool-usage log; a blocked call is never logged otherwise."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from log_tool_use import record
+
+        record(payload, root, {"blocked": reason})
+    except Exception:  # logging must never change the guard's decision
+        pass
+
 READ_ONLY_GIT = {
     "status", "log", "diff", "show", "ls-files", "rev-parse", "blame", "grep",
     "cat-file", "describe", "shortlog", "ls-tree", "merge-base", "name-rev",
@@ -113,6 +124,7 @@ def main() -> int:
     problems = problems_for(payload.get("tool_name", ""), payload.get("tool_input") or {}, phase, config, root)
     if not problems:
         return 0
+    log_blocked(payload, root, "guard_agents: " + "; ".join(problems))
     print(
         "Blocked by the SDLC agent guardrail: " + "; ".join(problems) + ".\n"
         "Do not try another way. Finish with what you may do, and mention the blocked "
