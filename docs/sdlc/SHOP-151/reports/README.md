@@ -11,3 +11,4 @@ One report per phase, generated from the tool-usage log at each approval. This t
 | 5. implementation | 1.1 | Approved | 2026-12-09 by Vivek Sharma | 19 | 0 | orchestrator 6, implementer 13 | 3 m 14 s | [05-implementation.md](05-implementation.md) |
 | 6. review | 1.1 | Approved | 2026-12-09 by Vivek Sharma | 15 | 0 | orchestrator 4, code-reviewer 11 | 2 m 48 s | [06-review.md](06-review.md) |
 | 7. verify | 1.0 | Approved | 2026-12-09 by Vivek Sharma | 32 | 0 | orchestrator 5, verifier 27 | 7 m 42 s | [07-verify.md](07-verify.md) |
+| 8. pull-request | 1.0 | Approved | 2026-12-09 by Vivek Sharma | 17 | 0 | orchestrator 7, pr-author 10 | 2 m 26 s | [08-pull-request.md](08-pull-request.md) |
