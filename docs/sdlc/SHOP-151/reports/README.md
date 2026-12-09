@@ -5,3 +5,4 @@ One report per phase, generated from the tool-usage log at each approval. This t
 | Phase | Version | Status | Approved | Tool calls | Blocked | By agent | Time span | Report |
 |---|---|---|---|---|---|---|---|---|
 | 1. requirements | 1.0 | Approved | 2026-12-09 by Vivek Sharma | 15 | 0 | orchestrator 12, requirements-analyst 3 | 5 m 06 s | [01-requirements.md](01-requirements.md) |
+| 2. architecture | 1.0 | Approved | 2026-12-09 by Vivek Sharma | 13 | 0 | orchestrator 8, architect 5 | 5 m 23 s | [02-architecture.md](02-architecture.md) |
