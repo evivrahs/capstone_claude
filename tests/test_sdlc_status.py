@@ -37,13 +37,13 @@ class StatusTests(unittest.TestCase):
         first, second = result["phases"][:2]
         self.assertEqual(first["status"], "not started")
         self.assertTrue(first["runnable"])
-        self.assertFalse(second["runnable"])  # no designer agent yet
+        self.assertFalse(second["runnable"])  # no architect agent in this test repo
 
     def test_next_phase_after_approval(self):
         self.write_doc("01-requirements/requirements.md", "Approved")
         result = story_status("SHOP-1", self.root)
         self.assertEqual(result["phases"][0]["approved_by"], "Pat")
-        self.assertEqual(result["next_phase"], "design")
+        self.assertEqual(result["next_phase"], "architecture")
         self.assertEqual(result["phases"][0]["report"], "")
         self.write_doc("reports/01-requirements.md", "Approved")
         self.assertEqual(story_status("SHOP-1", self.root)["phases"][0]["report"],

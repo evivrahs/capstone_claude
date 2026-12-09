@@ -1,13 +1,15 @@
 ---
-name: design
-description: Phase 2 of the SDLC pipeline. Turns a story's approved requirements (docs/sdlc/<STORY-ID>/01-requirements/requirements.md) into a technical design, docs/sdlc/<STORY-ID>/02-design/design.md - architecture, components, data model, interfaces, flows, design decisions, test approach and an implementation plan - tracing every requirement to the design. Used by the designer agent under the /sdlc orchestrator, or directly with /design. Use when the user asks to design a story whose requirements are approved; to run the whole pipeline use /sdlc.
+name: architecture
+description: Phase 2 of the SDLC pipeline. Turns a story's approved requirements (docs/sdlc/<STORY-ID>/01-requirements/requirements.md) into its architecture, docs/sdlc/<STORY-ID>/02-architecture/architecture.md - components, data model, interfaces, flows, design decisions, test approach and a work outline - tracing every requirement to it. Used by the architect agent under the /sdlc orchestrator, or directly with /architecture. Use when the user asks to design the architecture of a story whose requirements are approved; to run the whole pipeline use /sdlc.
 argument-hint: <STORY-ID>
 ---
 
-# Phase 2 — Design
+# Phase 2 — Architecture
 
-You turn one story's **approved** requirements into a technical design that the
-implementation phase can build from and the testing phase can test against. The
+You turn one story's **approved** requirements into a technical design: its
+architecture. Phase 3 (design review) reviews it; phase 4 (implementation planning)
+turns its work outline into a detailed plan; implementation builds from it and
+verification tests against it. The
 human is the decision-maker: **when a trade-off needs a decision the requirements
 and the codebase don't settle, ask; never decide silently.**
 
@@ -15,16 +17,16 @@ Input: `$ARGUMENTS`
 
 ## Which mode you're in
 
-- **Agent mode**: you are the `designer` subagent, started by the `/sdlc`
+- **Agent mode**: you are the `architect` subagent, started by the `/sdlc`
   orchestrator. You can't ask the user anything: hand questions back with the
   `STATUS: QUESTIONS` block from your agent definition and wait for the answers.
   Stop after step 5 with `STATUS: DRAFT_READY`. Approval and committing are the
   orchestrator's job.
-- **Standalone mode**: the user ran `/design <STORY-ID>` in the main conversation.
+- **Standalone mode**: the user ran `/architecture <STORY-ID>` in the main conversation.
   Ask questions yourself with `AskUserQuestion`. First run
-  `python scripts/tool_usage.py start --phase design --story <STORY-ID>`. After
+  `python scripts/tool_usage.py start --phase architecture --story <STORY-ID>`. After
   step 5, follow the shared approval skill, `.claude/skills/sdlc-approval/SKILL.md`,
-  for phase `design`.
+  for phase `architecture`.
 
 ## Step 1 — Check and read the inputs
 
@@ -39,7 +41,7 @@ Input: `$ARGUMENTS`
   handling, NFRs, integrations, ACs, assumptions and open questions. Read the
   source story in `01-requirements/source/` only for context; the approved
   requirements are what you design for.
-- **Revision**: if `docs/sdlc/<STORY-ID>/02-design/design.md` already exists, read
+- **Revision**: if `docs/sdlc/<STORY-ID>/02-architecture/architecture.md` already exists, read
   it and treat this run as a revision: bump its `version` (e.g. 1.0 → 1.1), set
   `status` back to Draft, reset `approved_by` and `approved_on` to `null` and
   `tools_used` to `[]` (the earlier approval stays in the change history), update
@@ -91,8 +93,9 @@ Go through this list. For each item, either design it, or note why it doesn't ap
     end to end), test data and test doubles for external systems. The testing
     phase builds on this.
 11. **Rollout**: feature flags, migration order, backward compatibility, rollback.
-12. **Implementation plan** (`T-n`): ordered, small tasks for the implementation
-    phase, each naming the components, interfaces and FRs it delivers.
+12. **Work outline** (`T-n`): the main pieces of work in a sensible order, each
+    naming the components, interfaces and FRs it delivers. Keep it coarse: the
+    implementation planning phase turns it into a detailed, sized plan.
 
 Record each significant choice as a **design decision** (`DD-n`): the decision,
 the options considered, why this one, and where it came from (a requirement, a
@@ -130,12 +133,12 @@ a design decision or an assumption instead.
 - Standalone mode: ask with `AskUserQuestion`. Agent mode: return the
   `STATUS: QUESTIONS` block and wait for `ANSWERS:`.
 
-## Step 5 — Write design.md
+## Step 5 — Write architecture.md
 
-Fill in the template at `.claude/skills/design/template.md` and write it to
-`docs/sdlc/<STORY-ID>/02-design/design.md`. Supporting files (for example a
+Fill in the template at `.claude/skills/architecture/template.md` and write it to
+`docs/sdlc/<STORY-ID>/02-architecture/architecture.md`. Supporting files (for example a
 Mermaid diagram too large for the document, or an OpenAPI file) go next to it in
-`02-design/`, and the document links to them. Rules:
+`02-architecture/`, and the document links to them. Rules:
 
 - The YAML front matter holds the status and approval details. Fill in every field:
   `inputs` lists `"01-requirements/requirements.md v<version>"`; `model` is your own
@@ -143,7 +146,7 @@ Mermaid diagram too large for the document, or an OpenAPI file) go next to it in
   `open_questions` is the number of open questions. Leave `status: Draft`,
   `approved_by: null`, `approved_on: null` and `tools_used: []`; those are set at the
   approval step, never by you. Don't repeat these fields in a table in the body.
-- IDs: components `C-n`, interfaces `IF-n`, design decisions `DD-n`, tasks `T-n`,
+- IDs: components `C-n`, interfaces `IF-n`, design decisions `DD-n`, work items `T-n`,
   risks `R-n`, assumptions `A-n`, open questions `OQ-n`. Number them without gaps.
   Refer to requirements by their own IDs (`FR-n`, `NFR-n`, `BR-n`, `AC-n`); never
   renumber or restate them as new requirements.
@@ -163,7 +166,7 @@ Then: agent mode → reply with `STATUS: DRAFT_READY`. Standalone mode → follo
 
 - Never set `status: Approved`, `approved_by`, `approved_on` or `tools_used` yourself.
   In agent mode the `guard_agents.py` hook blocks it, and also blocks writing
-  outside `02-design/` (including the requirements) and any git command that
+  outside `02-architecture/` (including the requirements) and any git command that
   changes something.
 - Never push or open pull requests; the `guard_remote.py` hook blocks it. If a hook
   blocks a command, don't look for another way to run it: report what you tried.

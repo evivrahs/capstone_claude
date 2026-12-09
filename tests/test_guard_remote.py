@@ -113,7 +113,10 @@ class GateTests(unittest.TestCase):
         git(self.root, "commit", "-q", "-m", "req")
         problems = "\n".join(gate_problems(self.root))
         self.assertIn("01-requirements/requirements.md has status 'Draft', not Approved", problems)
-        self.assertIn("02-design/design.md does not exist", problems)
+        self.assertIn("02-architecture/architecture.md does not exist", problems)
+        self.assertIn("06-review/code-review.md does not exist", problems)
+        self.assertIn("07-verify/verification-report.md does not exist", problems)
+        self.assertNotIn("05-implementation", problems)  # not required before a push
 
     def test_uncommitted_artifacts_fail(self):
         git(self.root, "switch", "-q", "-c", "sdlc/SHOP-142")

@@ -58,8 +58,14 @@ APPROVAL = re.compile(
 )
 
 
-def git_subcommands(command: str) -> list[str]:
-    subs = []
+# `git branch` only reads when it is given nothing but these flags; a name creates,
+# and -d/-D/-m delete or rename.
+READ_ONLY_BRANCH_FLAGS = {"--show-current", "--list", "-l", "-a", "--all", "-r", "--remotes", "-v", "-vv", "--verbose"}
+
+
+def git_calls(command: str) -> list[tuple[str, list[str]]]:
+    """(subcommand, its arguments) for each git call in a shell command."""
+    calls = []
     for m in GIT_CALL.finditer(command):
         try:
             words = shlex.split(m.group("rest"), posix=True)
@@ -68,8 +74,18 @@ def git_subcommands(command: str) -> list[str]:
         i = 0
         while i < len(words) and words[i].startswith("-"):
             i += 2 if words[i] in ("-C", "-c") else 1
-        subs.append(words[i] if i < len(words) else "")
-    return subs
+        calls.append((words[i], words[i + 1:]) if i < len(words) else ("", []))
+    return calls
+
+
+def git_subcommands(command: str) -> list[str]:
+    return [sub for sub, _ in git_calls(command)]
+
+
+def is_read_only(sub: str, args: list[str]) -> bool:
+    if sub == "branch":
+        return all(a in READ_ONLY_BRANCH_FLAGS for a in args)
+    return sub in READ_ONLY_GIT
 
 
 def _relative(path: str, root: Path) -> str | None:
@@ -82,7 +98,7 @@ def _relative(path: str, root: Path) -> str | None:
 def problems_for(tool: str, tool_input: dict, phase: dict, config: dict, root: Path) -> list[str]:
     who = phase["agent"]
     if tool in ("Bash", "PowerShell"):
-        bad = [s or "(none)" for s in git_subcommands(tool_input.get("command", "")) if s not in READ_ONLY_GIT]
+        bad = [s or "(none)" for s, args in git_calls(tool_input.get("command", "")) if not is_read_only(s, args)]
         if bad:
             return [f"{who} may run only read-only git commands; blocked: git {', git '.join(bad)}"]
         return []
