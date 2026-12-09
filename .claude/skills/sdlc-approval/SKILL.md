@@ -32,11 +32,11 @@ and tell the user. Never write or edit the list yourself.
 ## 2. Show the summary
 
 Give the user DOC's path and a short summary: the phase's counts (for requirements:
-FRs, NFRs, ACs, assumptions, open questions; for design: components, interfaces,
-design decisions, tasks, risks, open questions, and how many FRs and NFRs are
-covered), the tools used per agent, and the 3 most important decisions. For design,
-also list any requirement the design doesn't cover and any issue it found in the
-requirements.
+FRs, NFRs, ACs, assumptions, open questions; for architecture: components,
+interfaces, design decisions, work items, risks, open questions, and how many FRs
+and NFRs are covered), the tools used per agent, and the 3 most important decisions.
+For architecture, also list any requirement it doesn't cover and any issue it found
+in the requirements.
 
 ## 3. Ask for approval
 

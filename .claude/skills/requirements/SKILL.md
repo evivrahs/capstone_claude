@@ -7,7 +7,8 @@ argument-hint: <path to story .docx/.md/.txt, or leave empty to paste the story>
 # Phase 1 — Requirements
 
 You turn one user story into a complete, testable `requirements.md` that the later
-phases (design, implementation, testing, pull request) can build on. The human is
+phases (architecture, design review, implementation planning, implementation,
+code review, verification, pull request) can build on. The human is
 the decision-maker: **never invent an answer to an open question.**
 
 Input: `$ARGUMENTS`

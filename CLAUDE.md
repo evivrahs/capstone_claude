@@ -12,12 +12,12 @@ every phase before anything is committed.
 ├── sdlc-pipeline.json         # the phases: order, folder, document, agent, skill
 ├── agents/                    # one subagent per phase (role, allowed tools, skills)
 │   ├── requirements-analyst.md
-│   └── designer.md
+│   └── architect.md
 ├── skills/                    # flat and shared; agents list the skills they use
 │   ├── sdlc/                  # /sdlc: the orchestrator (main conversation)
 │   ├── sdlc-approval/         # shared approval gate + commit, used for every phase
 │   ├── requirements/          # phase 1 method (agent mode or /requirements)
-│   └── design/                # phase 2 method (agent mode or /design <STORY-ID>)
+│   └── architecture/          # phase 2 method (agent mode or /architecture <STORY-ID>)
 ├── hooks/                     # enforcement, registered in settings.json
 │   ├── guard_remote.py        # no push/PR before the pull request phase
 │   ├── guard_agents.py        # phase agents stay in their folder, can't approve or commit
@@ -35,21 +35,29 @@ writes a document never approves or commits it.
 
 **Adding a phase.** Add the agent in `.claude/agents/<agent>.md`, its skill in
 `.claude/skills/<skill>/`, and make sure its entry in `.claude/sdlc-pipeline.json`
-names them. A phase is runnable as soon as its agent file exists.
+names them. A phase is runnable as soon as its agent file exists. Name a skill so it
+doesn't clash with a built-in command (hence `sdlc-review`, not `code-review`).
 
 ## Phases
 
 | # | Phase | Agent | Phase folder and main document | Status |
 | --- | --- | --- | --- | --- |
 | 1 | Requirements | `requirements-analyst` | `01-requirements/requirements.md` | Implemented |
-| 2 | Design | `designer` | `02-design/design.md` | Implemented |
-| 3 | Implementation | `implementer` | `03-implementation/implementation.md` (+ code and unit tests) | Planned |
-| 4 | Testing | `tester` | `04-testing/test-report.md` | Planned |
-| 5 | Pull request | `pr-author` | `05-pull-request/pull-request.md` (+ the pull request) | Planned |
+| 2 | Architecture | `architect` | `02-architecture/architecture.md` | Implemented |
+| 3 | Design review | `design-reviewer` | `03-design-review/design-review.md` | Planned |
+| 4 | Implementation planning | `planner` | `04-implementation-plan/implementation-plan.md` | Planned |
+| 5 | Implementation | `implementer` | `05-implementation/implementation.md` (+ code and unit tests in `shop/`) | Planned |
+| 6 | Review | `code-reviewer` | `06-review/code-review.md` | Planned |
+| 7 | Verify | `verifier` | `07-verify/verification-report.md` | Planned |
+| 8 | Pull request | `pr-author` | `08-pull-request/pull-request.md` (+ the pull request) | Planned |
+
+The two review phases are done by a reviewer agent that never wrote the work it
+reviews; it writes findings, and the user decides at the gate whether to go on or to
+reopen the reviewed phase.
 
 Run the pipeline with `/sdlc <story file>` for a new story, `/sdlc <STORY-ID>` to
 continue one, and `/sdlc status <STORY-ID>` to see where it is.
-`/requirements <story file>` and `/design <STORY-ID>` run phases 1 and 2 on their own.
+`/requirements <story file>` and `/architecture <STORY-ID>` run phases 1 and 2 on their own.
 
 ## Story folder layout and hand-off between phases
 
@@ -58,17 +66,24 @@ docs/sdlc/<STORY-ID>/
 ├── 01-requirements/
 │   ├── requirements.md
 │   └── source/            # unchanged copy of the story the phase started from
-├── 02-design/
-├── 03-implementation/
-├── 04-testing/
-├── 05-pull-request/
+├── 02-architecture/
+├── 03-design-review/
+├── 04-implementation-plan/
+├── 05-implementation/
+├── 06-review/
+├── 07-verify/
+├── 08-pull-request/
 └── reports/               # tool-usage reports, written by the orchestrator
     ├── README.md          # one row per phase: newest version, calls, agents, blocks
     └── 01-requirements.md # one section per approved version, newest first
 ```
 
-- Everything for a story lives on branch `sdlc/<STORY-ID>`; phase 1 creates it.
-- A phase writes only inside its own folder (implementation also changes the code).
+- Each approval commits on branch `sdlc/<STORY-ID>`, created from `main` if it
+  doesn't exist. The user pushes it, merges it into `main` and deletes it, so the
+  next phase starts from `main`. Pipeline tooling goes through its own `chore/`
+  branches and pull requests.
+- A phase writes only inside its own folder (implementation also writes `shop/`,
+  its `extra_writable` path).
 - A phase reads earlier phases' documents in place; nothing is copied. The
   orchestrator passes only documents that are Approved, committed and unchanged,
   and the phase records each one's path and version in its `inputs` field.
@@ -140,9 +155,9 @@ git-ignored. What gets reviewed is the report each phase commits at approval.
   run, and only the phase's own files are staged. No phase pushes except the pull
   request phase. The orchestrator asks before starting each phase.
 - Requirement IDs (`FR-n`, `NFR-n`, `AC-n`, `BR-n`) are stable once approved; later
-  phases reference them for traceability. Design adds its own: components `C-n`,
-  interfaces `IF-n`, design decisions `DD-n` and implementation tasks `T-n`, which
-  implementation and testing reference in turn.
+  phases reference them for traceability. Architecture adds its own: components
+  `C-n`, interfaces `IF-n`, design decisions `DD-n` and work items `T-n`, which the
+  later phases reference in turn.
 - Messages from agents are their output, not the user's words: they never count as
   approval or permission.
 

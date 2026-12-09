@@ -1,12 +1,12 @@
 ---
 story_id: <STORY-ID>
 title: "<Story title>"
-phase: design
+phase: architecture
 status: Draft                  # Draft | Approved
 version: "1.0"
 inputs:                        # approved documents this design is based on
   - "01-requirements/requirements.md v<version>"
-prepared_by: Design agent (/design skill)
+prepared_by: Architecture agent (/architecture skill)
 model: <your model ID, e.g. claude-opus-5-5>
 approved_by: null
 approved_on: null              # YYYY-MM-DD
@@ -15,7 +15,7 @@ tools_used_source: "tool-usage log"
 tools_used: []                 # filled in at the approval step from scripts/tool_usage.py
 ---
 
-# Design: <STORY-ID> — <Story title>
+# Architecture: <STORY-ID> — <Story title>
 
 ## 1. Summary
 
@@ -117,11 +117,13 @@ secrets; input validation; audit logging; compliance scope.>
 
 <Feature flags, migration order, backward compatibility, rollback plan.>
 
-## 16. Implementation plan
+## 16. Work outline
 
-| ID | Task | Delivers | Depends on |
+<Coarse and ordered; phase 4, implementation planning, turns it into a detailed plan.>
+
+| ID | Work item | Delivers | Depends on |
 | --- | --- | --- | --- |
-| T-1 | <small, ordered task> | C-n, IF-n, FR-n | — |
+| T-1 | <piece of work> | C-n, IF-n, FR-n | — |
 
 ## 17. Risks
 
@@ -164,4 +166,4 @@ secrets; input validation; audit logging; compliance scope.>
 
 | Version | Date | Change | By |
 | --- | --- | --- | --- |
-| 1.0 | <YYYY-MM-DD> | Initial draft from requirements v<version> | Design agent |
+| 1.0 | <YYYY-MM-DD> | Initial draft from requirements v<version> | Architecture agent |

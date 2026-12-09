@@ -90,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
         version = f" v{p['version']}" if p["version"] else ""
         approved = f" by {p['approved_by']} on {p['approved_on']}" if p["status"].lower() == "approved" else ""
         report = f"  (tool usage: {p['report']})" if p["report"] else ""
-        print(f"  {p['number']}. {p['id']:<15} {p['status']}{version}{approved}{runnable}{report}")
+        print(f"  {p['number']}. {p['id']:<20} {p['status']}{version}{approved}{runnable}{report}")
     print(f"Next phase: {result['next_phase'] or 'none, all phases approved'}")
     return 0
 

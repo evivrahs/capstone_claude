@@ -1,5 +1,5 @@
 {
-  "description": "Phases of the SDLC pipeline, in order. Read by the /sdlc orchestrator, scripts/sdlc_status.py and the remote guard hook. A phase is runnable when its agent file exists in .claude/agents/.",
+  "description": "Phases of the SDLC pipeline, in order. Read by the /sdlc orchestrator, scripts/sdlc_status.py, scripts/tool_usage.py and the guard hooks. A phase is runnable when its agent file exists in .claude/agents/. required_before_remote: the phase's document must be Approved and committed before anything is pushed. extra_writable: paths the phase's agent may write besides its own folder.",
   "branch_prefix": "sdlc/",
   "docs_root": "docs/sdlc",
   "reports_folder": "reports",
@@ -14,36 +14,64 @@
       "required_before_remote": true
     },
     {
-      "id": "design",
+      "id": "architecture",
       "number": 2,
-      "folder": "02-design",
-      "document": "design.md",
-      "agent": "designer",
-      "skill": "design",
+      "folder": "02-architecture",
+      "document": "architecture.md",
+      "agent": "architect",
+      "skill": "architecture",
+      "required_before_remote": true
+    },
+    {
+      "id": "design-review",
+      "number": 3,
+      "folder": "03-design-review",
+      "document": "design-review.md",
+      "agent": "design-reviewer",
+      "skill": "design-review",
+      "required_before_remote": true
+    },
+    {
+      "id": "implementation-plan",
+      "number": 4,
+      "folder": "04-implementation-plan",
+      "document": "implementation-plan.md",
+      "agent": "planner",
+      "skill": "implementation-plan",
       "required_before_remote": true
     },
     {
       "id": "implementation",
-      "number": 3,
-      "folder": "03-implementation",
+      "number": 5,
+      "folder": "05-implementation",
       "document": "implementation.md",
       "agent": "implementer",
       "skill": "implement",
+      "extra_writable": ["shop/"],
       "required_before_remote": false
     },
     {
-      "id": "testing",
-      "number": 4,
-      "folder": "04-testing",
-      "document": "test-report.md",
-      "agent": "tester",
-      "skill": "test",
+      "id": "review",
+      "number": 6,
+      "folder": "06-review",
+      "document": "code-review.md",
+      "agent": "code-reviewer",
+      "skill": "sdlc-review",
+      "required_before_remote": true
+    },
+    {
+      "id": "verify",
+      "number": 7,
+      "folder": "07-verify",
+      "document": "verification-report.md",
+      "agent": "verifier",
+      "skill": "verify",
       "required_before_remote": true
     },
     {
       "id": "pull-request",
-      "number": 5,
-      "folder": "05-pull-request",
+      "number": 8,
+      "folder": "08-pull-request",
       "document": "pull-request.md",
       "agent": "pr-author",
       "skill": "pr",

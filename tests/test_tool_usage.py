@@ -218,23 +218,23 @@ class ReportTests(RepoTestCase):
 
     def test_each_phase_gets_its_own_report(self):
         self.run_phase("s1", "1.0")
-        self.start(session="s2", phase="design")
-        self.hook("Agent", {"subagent_type": "designer"}, session="s2")
-        self.hook("Write", {"file_path": str(self.root / "docs/sdlc/SHOP-1/02-design/design.md")},
-                  session="s2", agent="designer")
-        design = self.root / "docs/sdlc/SHOP-1/02-design/design.md"
-        design.parent.mkdir(parents=True)
-        design.write_text('---\nstatus: Approved\nversion: "1.0"\napproved_by: Pat\napproved_on: 2026-12-10\n---\n',
+        self.start(session="s2", phase="architecture")
+        self.hook("Agent", {"subagent_type": "architect"}, session="s2")
+        self.hook("Write", {"file_path": str(self.root / "docs/sdlc/SHOP-1/02-architecture/architecture.md")},
+                  session="s2", agent="architect")
+        arch = self.root / "docs/sdlc/SHOP-1/02-architecture/architecture.md"
+        arch.parent.mkdir(parents=True)
+        arch.write_text('---\nstatus: Approved\nversion: "1.0"\napproved_by: Pat\napproved_on: 2026-12-10\n---\n',
                           encoding="utf-8")
-        result = self.cli("finish", "--story", "SHOP-1", "--phase", "design")
+        result = self.cli("finish", "--story", "SHOP-1", "--phase", "architecture")
         self.assertEqual(result.returncode, 0, result.stderr)
-        report = (self.root / "docs/sdlc/SHOP-1/reports/02-design.md").read_text(encoding="utf-8")
-        self.assertIn("# Tool usage: SHOP-1, phase 2 (design)", report)
-        self.assertIn("| designer | 1 | Write 1 |", report)
+        report = (self.root / "docs/sdlc/SHOP-1/reports/02-architecture.md").read_text(encoding="utf-8")
+        self.assertIn("# Tool usage: SHOP-1, phase 2 (architecture)", report)
+        self.assertIn("| architect | 1 | Write 1 |", report)
         self.assertNotIn("requirements-analyst", report)  # the other phase's calls stay out
         overview = (self.root / OVERVIEW).read_text(encoding="utf-8")
         self.assertIn("| 1. requirements | 1.0 |", overview)
-        self.assertIn("| 2. design | 1.0 | Approved | 2026-12-10 by Pat | 3 | 0 | orchestrator 2, designer 1 |", overview)
+        self.assertIn("| 2. architecture | 1.0 | Approved | 2026-12-10 by Pat | 3 | 0 | orchestrator 2, architect 1 |", overview)
 
     def test_new_version_goes_first_and_old_one_is_kept(self):
         self.run_phase("s1", "1.0")

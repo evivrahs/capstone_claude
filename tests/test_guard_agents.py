@@ -65,32 +65,48 @@ class HookTests(unittest.TestCase):
         self.assertEqual(entry["target"], "git add")
         self.assertEqual(self.run_hook("PowerShell", {"command": "git switch -c sdlc/X"}).returncode, 2)
 
+    def test_git_branch_only_when_reading(self):
+        for cmd in ("git branch --show-current", "git branch", "git branch -a -vv", "git branch --list"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.run_hook("Bash", {"command": cmd}).returncode, 0)
+        for cmd in ("git branch sdlc/X", "git branch -D main", "git branch -m old new", "git branch --list && git branch x"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.run_hook("Bash", {"command": cmd}).returncode, 2)
+
     def test_writes_limited_to_phase_folder(self):
         draft = "---\nstatus: Draft\napproved_by: null\ntools_used: []\n---\n# R\n"
         ok = self.run_hook("Write", {"file_path": self.path(REQ_DOC), "content": draft})
         self.assertEqual(ok.returncode, 0, ok.stderr)
         src = self.path("docs/sdlc/SHOP-1/01-requirements/source/story.md")
         self.assertEqual(self.run_hook("Write", {"file_path": src, "content": "x"}).returncode, 0)
-        for rel in ("docs/sdlc/SHOP-1/02-design/design.md", "README.md", ".claude/settings.json"):
+        for rel in ("docs/sdlc/SHOP-1/02-architecture/architecture.md", "README.md", ".claude/settings.json", "shop/app.py"):
             with self.subTest(rel=rel):
                 result = self.run_hook("Edit", {"file_path": self.path(rel), "new_string": "x"})
                 self.assertEqual(result.returncode, 2)
                 self.assertIn("may write only inside", result.stderr)
 
-    def test_designer_stays_in_design_folder(self):
+    def test_architect_stays_in_its_folder(self):
         # A draft made from the template must pass: the template has no approval in it.
-        template = (REPO / ".claude" / "skills" / "design" / "template.md").read_text(encoding="utf-8")
-        design = self.path("docs/sdlc/SHOP-1/02-design/design.md")
-        ok = self.run_hook("Write", {"file_path": design, "content": template}, agent="designer")
+        template = (REPO / ".claude" / "skills" / "architecture" / "template.md").read_text(encoding="utf-8")
+        doc = self.path("docs/sdlc/SHOP-1/02-architecture/architecture.md")
+        ok = self.run_hook("Write", {"file_path": doc, "content": template}, agent="architect")
         self.assertEqual(ok.returncode, 0, ok.stderr)
-        diagram = self.path("docs/sdlc/SHOP-1/02-design/flows.mmd")
-        self.assertEqual(self.run_hook("Write", {"file_path": diagram, "content": "x"}, agent="designer").returncode, 0)
-        # The approved requirements and the reports are not the designer's to change.
-        for rel in (REQ_DOC, "docs/sdlc/SHOP-1/reports/02-design.md", "src/app.py"):
+        diagram = self.path("docs/sdlc/SHOP-1/02-architecture/flows.mmd")
+        self.assertEqual(self.run_hook("Write", {"file_path": diagram, "content": "x"}, agent="architect").returncode, 0)
+        # The approved requirements, the reports and the code are not the architect's to change.
+        for rel in (REQ_DOC, "docs/sdlc/SHOP-1/reports/02-architecture.md", "shop/app.py"):
             with self.subTest(rel=rel):
-                result = self.run_hook("Edit", {"file_path": self.path(rel), "new_string": "x"}, agent="designer")
+                result = self.run_hook("Edit", {"file_path": self.path(rel), "new_string": "x"}, agent="architect")
                 self.assertEqual(result.returncode, 2)
-                self.assertIn("designer may write only inside docs/sdlc/<STORY-ID>/02-design/", result.stderr)
+                self.assertIn("architect may write only inside docs/sdlc/<STORY-ID>/02-architecture/", result.stderr)
+
+    def test_implementer_may_also_write_code(self):
+        for rel in ("shop/app/main.py", "docs/sdlc/SHOP-1/05-implementation/implementation.md"):
+            with self.subTest(rel=rel):
+                result = self.run_hook("Write", {"file_path": self.path(rel), "content": "x"}, agent="implementer")
+                self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.run_hook("Write", {"file_path": self.path("scripts/x.py"), "content": "x"}, agent="implementer")
+        self.assertEqual(result.returncode, 2)
 
     def test_approval_fields_blocked(self):
         for text in (
