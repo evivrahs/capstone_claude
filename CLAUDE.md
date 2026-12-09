@@ -133,13 +133,13 @@ for its status and approval details; don't repeat them in the body.
 
 ```yaml
 ---
-story_id: SHOP-142
-title: "Save payment cards for faster checkout"
+story_id: SHOP-151
+title: "Add a delivery note to an order"
 phase: requirements
 status: Approved               # Draft | Approved
 version: "1.1"
-source: "01-requirements/source/SHOP-142-saved-cards.docx"
-original_source: "samples/SHOP-142-saved-cards.docx"
+source: "01-requirements/source/SHOP-151-order-delivery-note.docx"
+original_source: "story/SHOP-151-order-delivery-note.docx"
 inputs: []                     # e.g. design: ["01-requirements/requirements.md v1.1"]
 prepared_by: Requirements agent (/requirements skill)
 model: claude-opus-5-5
@@ -229,4 +229,4 @@ If a hook blocks a command, report it to the user; never work around it.
 
 - Python 3.10+, standard library only for scripts and hooks.
 - Tests: `python -m unittest discover tests`
-- `samples/` holds example stories for trying the pipeline.
+- `story/` holds the user stories to run through the pipeline (Word, Markdown or text).

@@ -12,8 +12,8 @@ A phase whose document was built on an earlier version of another phase's docume
 phase's `verdict` is shown next to its status.
 
 Usage:
-  python scripts/sdlc_status.py SHOP-142          # table for people
-  python scripts/sdlc_status.py SHOP-142 --json   # for the /sdlc orchestrator
+  python scripts/sdlc_status.py SHOP-151          # table for people
+  python scripts/sdlc_status.py SHOP-151 --json   # for the /sdlc orchestrator
   python scripts/sdlc_status.py --list            # stories that have a folder
 """
 
@@ -90,7 +90,7 @@ def list_stories(root: Path = REPO) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("story", nargs="?", help="story ID, e.g. SHOP-142")
+    parser.add_argument("story", nargs="?", help="story ID, e.g. SHOP-151")
     parser.add_argument("--json", action="store_true", help="print JSON")
     parser.add_argument("--list", action="store_true", help="list stories")
     args = parser.parse_args(argv)
@@ -100,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(stories) if args.json else "\n".join(stories) or "(no stories yet)")
             return 0
         if not args.story or not STORY_ID.match(args.story):
-            parser.error("give a story ID such as SHOP-142 (letters, digits, . _ -)")
+            parser.error("give a story ID such as SHOP-151 (letters, digits, . _ -)")
         result = story_status(args.story)
     except PipelineConfigError as exc:
         print(f"error: {exc}", file=sys.stderr)

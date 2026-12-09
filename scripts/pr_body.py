@@ -10,8 +10,8 @@ It refuses a document that isn't Approved, so a draft can never become a pull
 request.
 
 Usage:
-  python scripts/pr_body.py SHOP-142 --out <file>   # writes the body, prints the title
-  python scripts/pr_body.py SHOP-142 --json         # {"title", "head", "base", "body"}
+  python scripts/pr_body.py SHOP-151 --out <file>   # writes the body, prints the title
+  python scripts/pr_body.py SHOP-151 --json         # {"title", "head", "base", "body"}
 """
 
 from __future__ import annotations

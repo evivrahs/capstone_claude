@@ -22,10 +22,10 @@ Ranges such as "AC-1 to AC-16" count as every ID in between.
                 file under DIR ("AC-9" in a docstring or "_ac9" in a test name).
 
 Usage:
-  python scripts/trace_check.py SHOP-142
-  python scripts/trace_check.py SHOP-142 --plan
-  python scripts/trace_check.py SHOP-142 --tests shop/
-  python scripts/trace_check.py SHOP-142 --json
+  python scripts/trace_check.py SHOP-151
+  python scripts/trace_check.py SHOP-151 --plan
+  python scripts/trace_check.py SHOP-151 --tests shop/
+  python scripts/trace_check.py SHOP-151 --json
 """
 
 from __future__ import annotations
