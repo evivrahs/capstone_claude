@@ -133,6 +133,10 @@ class GateTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("SDLC guardrail", result.stderr)
         self.assertIn("not sdlc/", result.stderr)
+        # A blocked call never reaches the logging hook, so the guard logs it itself.
+        log = self.root / ".claude" / "logs" / "tool-usage.jsonl"
+        entry = json.loads(log.read_text(encoding="utf-8").splitlines()[-1])
+        self.assertTrue(entry["blocked"].startswith("guard_remote: git push"))
 
     def test_hook_allows_local_commands(self):
         self.assertEqual(self.run_hook("git status").returncode, 0)

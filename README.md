@@ -27,7 +27,7 @@ The requirements analyst:
 
 1. Reads the story (`.docx`, `.md`, `.txt` or pasted text) with `scripts/read_story.py` and keeps an unchanged copy in the phase folder.
 2. Checks it for gaps (actors, scope, rules, data, errors, integrations, non-functional needs, acceptance criteria) and prepares clarifying questions, up to three rounds. You answer them through the orchestrator: answer, let it decide (recorded as an assumption) or skip (recorded as an open question).
-3. Writes `docs/sdlc/<STORY-ID>/01-requirements/requirements.md` with numbered FRs, NFRs and Given/When/Then acceptance criteria, plus a clarification log and traceability table. Its YAML front matter holds the status, approver, approval date, model and the tools used per agent (recorded by a hook, not from memory).
+3. Writes `docs/sdlc/<STORY-ID>/01-requirements/requirements.md` with numbered FRs, NFRs and Given/When/Then acceptance criteria, plus a clarification log and traceability table. Its YAML front matter holds the status, approver, approval date, model and the tools used per agent (recorded by a hook, not from memory). On approval, a tool-usage report for the phase is written to `docs/sdlc/<STORY-ID>/reports/` and committed with it.
 
 `/requirements <story file>` runs this phase on its own, without the orchestrator.
 

@@ -58,6 +58,11 @@ class HookTests(unittest.TestCase):
         result = self.run_hook("Bash", {"command": "git add . && git commit -m x"})
         self.assertEqual(result.returncode, 2)
         self.assertIn("git add, git commit", result.stderr)
+        log = self.root / ".claude" / "logs" / "tool-usage.jsonl"
+        entry = json.loads(log.read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual(entry["agent_type"], "requirements-analyst")
+        self.assertIn("guard_agents: requirements-analyst may run only read-only git", entry["blocked"])
+        self.assertEqual(entry["target"], "git add")
         self.assertEqual(self.run_hook("PowerShell", {"command": "git switch -c sdlc/X"}).returncode, 2)
 
     def test_writes_limited_to_phase_folder(self):
