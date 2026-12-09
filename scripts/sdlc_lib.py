@@ -76,3 +76,42 @@ def front_matter(text: str) -> dict[str, str]:
         if m:
             fields[m.group(1)] = m.group(2).strip("\"'")
     return {}  # no closing ---: not valid front matter
+
+
+def front_matter_list(text: str, key: str) -> list[str]:
+    """Items of a top-level YAML list in the front matter, e.g. `inputs`.
+
+    Handles the block form (`key:` then `  - "item"` lines) and the inline form
+    (`key: ["a", "b"]` or `key: []`).
+    """
+    lines = text.lstrip("﻿").splitlines()
+    if not lines or lines[0].strip() != "---":
+        return []
+    items: list[str] = []
+    inside = False
+    for line in lines[1:]:
+        if line.strip() == "---":
+            break
+        if inside:
+            m = re.match(r"^\s+-\s*(.*?)\s*(?:#.*)?$", line)
+            if m:
+                items.append(m.group(1).strip("\"'"))
+                continue
+            if line.strip() and not line.startswith((" ", "\t")):
+                break
+        m = re.match(rf"^{re.escape(key)}:\s*(.*?)\s*(?:#.*)?$", line)
+        if m:
+            inline = m.group(1)
+            if inline.startswith("["):
+                return [s.strip().strip("\"'") for s in inline.strip("[]").split(",") if s.strip()]
+            inside = True
+    return items
+
+
+INPUT = re.compile(r"^(?P<path>\S+)\s+v(?P<version>\S+)$")
+
+
+def parse_input(item: str) -> tuple[str, str] | None:
+    """`"02-architecture/architecture.md v1.1"` -> ("02-architecture/architecture.md", "1.1")."""
+    m = INPUT.match(item.strip())
+    return (m.group("path"), m.group("version")) if m else None

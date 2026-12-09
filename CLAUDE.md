@@ -12,18 +12,31 @@ every phase before anything is committed.
 ├── sdlc-pipeline.json         # the phases: order, folder, document, agent, skill
 ├── agents/                    # one subagent per phase (role, allowed tools, skills)
 │   ├── requirements-analyst.md
-│   └── architect.md
+│   ├── architect.md
+│   ├── design-reviewer.md
+│   ├── planner.md
+│   ├── implementer.md
+│   ├── code-reviewer.md
+│   ├── verifier.md
+│   └── pr-author.md
 ├── skills/                    # flat and shared; agents list the skills they use
 │   ├── sdlc/                  # /sdlc: the orchestrator (main conversation)
 │   ├── sdlc-approval/         # shared approval gate + commit, used for every phase
 │   ├── requirements/          # phase 1 method (agent mode or /requirements)
-│   └── architecture/          # phase 2 method (agent mode or /architecture <STORY-ID>)
+│   ├── architecture/          # phase 2 method (agent mode or /architecture <STORY-ID>)
+│   ├── design-review/         # phase 3 method (agent mode or /design-review <STORY-ID>)
+│   ├── implementation-plan/   # phase 4 method (or /implementation-plan <STORY-ID>)
+│   ├── implement/             # phase 5 method (or /implement <STORY-ID>)
+│   ├── sdlc-review/           # phase 6 method (or /sdlc-review <STORY-ID>)
+│   ├── verify/                # phase 7 method (or /verify <STORY-ID>)
+│   └── pull-request/          # phase 8 method (or /pull-request <STORY-ID>)
 ├── hooks/                     # enforcement, registered in settings.json
 │   ├── guard_remote.py        # no push/PR before the pull request phase
 │   ├── guard_agents.py        # phase agents stay in their folder, can't approve or commit
 │   └── log_tool_use.py        # logs every tool call for tools_used and the reports
 └── settings.json
-scripts/                       # read_story.py, sdlc_status.py, tool_usage.py, sdlc_lib.py
+scripts/                       # read_story.py, sdlc_status.py, tool_usage.py, trace_check.py, pr_body.py, sdlc_lib.py
+shop/                          # the stories' application code and tests (phase 5)
 docs/sdlc/<STORY-ID>/          # phase documents, on branch sdlc/<STORY-ID>
 ```
 
@@ -44,20 +57,37 @@ doesn't clash with a built-in command (hence `sdlc-review`, not `code-review`).
 | --- | --- | --- | --- | --- |
 | 1 | Requirements | `requirements-analyst` | `01-requirements/requirements.md` | Implemented |
 | 2 | Architecture | `architect` | `02-architecture/architecture.md` | Implemented |
-| 3 | Design review | `design-reviewer` | `03-design-review/design-review.md` | Planned |
-| 4 | Implementation planning | `planner` | `04-implementation-plan/implementation-plan.md` | Planned |
-| 5 | Implementation | `implementer` | `05-implementation/implementation.md` (+ code and unit tests in `shop/`) | Planned |
-| 6 | Review | `code-reviewer` | `06-review/code-review.md` | Planned |
-| 7 | Verify | `verifier` | `07-verify/verification-report.md` | Planned |
-| 8 | Pull request | `pr-author` | `08-pull-request/pull-request.md` (+ the pull request) | Planned |
+| 3 | Design review | `design-reviewer` | `03-design-review/design-review.md` | Implemented |
+| 4 | Implementation planning | `planner` | `04-implementation-plan/implementation-plan.md` | Implemented |
+| 5 | Implementation | `implementer` | `05-implementation/implementation.md` (+ code and unit tests in `shop/`) | Implemented |
+| 6 | Review | `code-reviewer` | `06-review/code-review.md` | Implemented |
+| 7 | Verify | `verifier` | `07-verify/verification-report.md` | Implemented |
+| 8 | Pull request | `pr-author` | `08-pull-request/pull-request.md` (+ the pull request) | Implemented |
 
 The two review phases are done by a reviewer agent that never wrote the work it
-reviews; it writes findings, and the user decides at the gate whether to go on or to
-reopen the reviewed phase.
+reviews. It writes graded findings (Blocker, Major, Minor, Note) and a verdict
+(`Ready`, `Ready with minor changes`, `Not ready`); `reviews` in the pipeline config
+names the phase it reviews. After the review is approved, the user decides whether to
+go on or to reopen the reviewed phase. A reopened phase gets a new version, which
+makes the review **outdated** (`sdlc_status.py` compares each document's `inputs`
+with the current versions), so the review runs again and checks the fixes.
+`scripts/trace_check.py <STORY-ID>` gives the design review its mechanical first
+pass: requirements, rules and acceptance criteria not traced or tested, and IDs
+cited but never defined.
 
 Run the pipeline with `/sdlc <story file>` for a new story, `/sdlc <STORY-ID>` to
 continue one, and `/sdlc status <STORY-ID>` to see where it is.
-`/requirements <story file>` and `/architecture <STORY-ID>` run phases 1 and 2 on their own.
+Each phase can also run on its own: `/requirements <story file>`, then
+`/architecture`, `/design-review`, `/implementation-plan`, `/implement`,
+`/sdlc-review`, `/verify` and `/pull-request`, each with `<STORY-ID>`.
+
+Three phases check earlier work and end with a verdict: design review and code
+review (`Ready`, `Ready with minor changes`, `Not ready`) and verify (`Verified`,
+`Verified with exceptions`, `Not verified`). Anything short of `Ready`/`Verified`
+lets the user reopen the phase they check. Phase 8's approval is the only step that
+reaches GitHub: the gate pushes the story branch and opens its one pull request
+with the approved text (`scripts/pr_body.py` takes it out of `pull-request.md`).
+It never merges; merging is the user's decision.
 
 ## Story folder layout and hand-off between phases
 

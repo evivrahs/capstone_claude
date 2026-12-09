@@ -6,6 +6,11 @@ For each phase in .claude/sdlc-pipeline.json it reports whether the phase can ru
 from the front matter, and its tool-usage report if there is one. It also names
 the next phase to run.
 
+A phase whose document was built on an earlier version of another phase's document
+(its `inputs` say "architecture.md v1.1" but architecture is now v1.2) is
+**outdated**: it counts as not done, so it becomes the next phase again. A review
+phase's `verdict` is shown next to its status.
+
 Usage:
   python scripts/sdlc_status.py SHOP-142          # table for people
   python scripts/sdlc_status.py SHOP-142 --json   # for the /sdlc orchestrator
@@ -21,20 +26,38 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from sdlc_lib import REPO, PipelineConfigError, document_path, front_matter, load_pipeline, report_path  # noqa: E402
+from sdlc_lib import (  # noqa: E402
+    REPO, PipelineConfigError, document_path, front_matter, front_matter_list, load_pipeline,
+    parse_input, report_path,
+)
 
 STORY_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+def outdated_inputs(text: str, versions: dict[str, str]) -> list[str]:
+    """Inputs recorded in a document whose source now has another version."""
+    stale = []
+    for item in front_matter_list(text, "inputs"):
+        parsed = parse_input(item)
+        if parsed and parsed[0] in versions and versions[parsed[0]] != parsed[1]:
+            stale.append(f"{parsed[0]} v{parsed[1]} is now v{versions[parsed[0]] or '?'}")
+    return stale
 
 
 def story_status(story: str, root: Path = REPO) -> dict:
     config = load_pipeline(root)
     phases = []
     next_phase = None
+    versions: dict[str, str] = {}  # "02-architecture/architecture.md" -> its current version
     for p in config["phases"]:
         rel = document_path(config, story, p)
         path = root / rel
-        fm = front_matter(path.read_text(encoding="utf-8", errors="replace")) if path.is_file() else {}
+        text = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+        fm = front_matter(text)
         status = fm.get("status") or ("missing front matter" if path.is_file() else "not started")
+        outdated = outdated_inputs(text, versions)
+        if path.is_file():
+            versions[f"{p['folder']}/{p['document']}"] = fm.get("version", "")
         entry = {
             "id": p["id"],
             "number": p["number"],
@@ -46,9 +69,11 @@ def story_status(story: str, root: Path = REPO) -> dict:
             "approved_by": fm.get("approved_by", ""),
             "approved_on": fm.get("approved_on", ""),
             "report": report_path(config, story, p) if (root / report_path(config, story, p)).is_file() else "",
+            "verdict": fm.get("verdict", ""),
+            "outdated": outdated,  # non-empty: built on an older version of an earlier phase
         }
         phases.append(entry)
-        if next_phase is None and status.lower() != "approved":
+        if next_phase is None and (status.lower() != "approved" or outdated):
             next_phase = entry["id"]
     return {
         "story": story,
@@ -89,8 +114,11 @@ def main(argv: list[str] | None = None) -> int:
         runnable = "" if p["runnable"] else "  [agent not built yet]"
         version = f" v{p['version']}" if p["version"] else ""
         approved = f" by {p['approved_by']} on {p['approved_on']}" if p["status"].lower() == "approved" else ""
+        verdict = f", verdict: {p['verdict']}" if p["verdict"] else ""
         report = f"  (tool usage: {p['report']})" if p["report"] else ""
-        print(f"  {p['number']}. {p['id']:<20} {p['status']}{version}{approved}{runnable}{report}")
+        print(f"  {p['number']}. {p['id']:<20} {p['status']}{version}{approved}{verdict}{runnable}{report}")
+        for why in p["outdated"]:
+            print(f"     {'':<20} OUTDATED: {why}; run this phase again")
     print(f"Next phase: {result['next_phase'] or 'none, all phases approved'}")
     return 0
 
