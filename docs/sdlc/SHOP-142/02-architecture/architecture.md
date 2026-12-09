@@ -1,12 +1,12 @@
 ---
 story_id: SHOP-142
 title: "Save payment cards for faster checkout"
-phase: design
+phase: architecture
 status: Approved               # Draft | Approved
-version: "1.0"
+version: "1.1"
 inputs:                        # approved documents this design is based on
   - "01-requirements/requirements.md v1.1"
-prepared_by: Design agent (/design skill)
+prepared_by: Design agent (/design skill); moved to the architecture phase by the orchestrator
 model: claude-opus-5-5
 approved_by: Vivek Sharma
 approved_on: 2026-12-09
@@ -14,42 +14,12 @@ open_questions: 2
 tools_used_source: "tool-usage log"
 tools_used:
   - by: orchestrator
-    tool: PowerShell
-    calls: 1
-    used_for: "python scripts/tool_usage.py"
-  - by: orchestrator
-    tool: Agent
-    calls: 1
-    used_for: "designer"
-  - by: designer
     tool: Bash
-    calls: 4
-    used_for: "git status, git ls-files, cat .claude/sdlc-pipeline.json, grep -n"
-  - by: designer
-    tool: Read
-    calls: 2
-    used_for: "docs/sdlc/SHOP-142/01-requirements/requirements.md, .claude/skills/design/template.md"
-  - by: orchestrator
-    tool: AskUserQuestion
     calls: 3
-    used_for: "4 question(s), 3 question(s), 1 question(s)"
-  - by: orchestrator
-    tool: ToolSearch
-    calls: 1
-  - by: orchestrator
-    tool: SendMessage
-    calls: 2
-  - by: designer
-    tool: Write
-    calls: 1
-    used_for: "docs/sdlc/SHOP-142/02-design/design.md"
-  - by: orchestrator
-    tool: Bash
-    calls: 1
-    used_for: "git status"
+    used_for: "git status, mkdir -p, python -"
 ---
 
-# Design: SHOP-142 — Save payment cards for faster checkout
+# Architecture: SHOP-142 — Save payment cards for faster checkout
 
 ## 1. Summary
 
@@ -799,7 +769,9 @@ audit-row assertions in AC-1, AC-8 and AC-9 (NFR-8).
   The pipeline config (`.claude/sdlc-pipeline.json`) must allow this, for example through
   `extra_writable`, before phase 3 runs (R-9).
 
-## 16. Implementation plan
+## 16. Work outline
+
+Phase 4, implementation planning, turns this outline into the detailed plan.
 
 | ID | Task | Delivers | Depends on |
 | --- | --- | --- | --- |
@@ -905,3 +877,5 @@ audit-row assertions in AC-1, AC-8 and AC-9 (NFR-8).
 | --- | --- | --- | --- |
 | 1.0 | 2026-12-09 | Initial draft from requirements v1.1, after 2 rounds of design questions (Q1–Q7) | Design agent |
 | 1.0 | 2026-12-09 | Approved | Vivek Sharma |
+| 1.1 | 2026-12-09 | Moved from `02-design/design.md` to `02-architecture/architecture.md` when the pipeline went to 8 phases; title and section 16 renamed (Implementation plan → Work outline); content otherwise unchanged | Orchestrator |
+| 1.1 | 2026-12-09 | Approved | Vivek Sharma |

@@ -1,15 +1,66 @@
 ---
 story_id: SHOP-142
-phase: design
-document: "02-design/design.md"
+phase: architecture
+document: "02-architecture/architecture.md"
 source: "tool-usage log"
 generated_by: "python scripts/tool_usage.py"
 ---
 
-# Tool usage: SHOP-142, phase 2 (design)
+# Tool usage: SHOP-142, phase 2 (architecture)
 
 Generated from the tool-usage log when the phase is approved; don't edit it by hand.
 Newest version first. Each version counts the calls made since the previous approval.
+
+<!-- report: {"version": "1.1", "status": "Approved", "approved_by": "Vivek Sharma", "approved_on": "2026-12-09", "calls": 7, "blocked": 0, "conversations": 1, "elapsed": "3 h 31 m", "agents": {"orchestrator": 7}} -->
+## Version 1.1: approved on 2026-12-09 by Vivek Sharma
+
+|  |  |
+|---|---|
+| Time span (UTC) | 2026-12-09 11:14:41 to 2026-12-09 14:46:23 (3 h 31 m) |
+| Conversations | 1 |
+| Tool calls | 7 |
+| Questions to the user | 1 round(s), 1 question(s) |
+
+### Calls by agent
+
+| Agent | Calls | Tools |
+|---|---|---|
+| orchestrator | 7 | Bash 5, Edit 1, AskUserQuestion 1 |
+
+### Calls by tool
+
+| Agent | Tool | Calls | Used for |
+|---|---|---|---|
+| orchestrator | Bash | 5 | git status, mkdir -p, python -, python scripts/tool_usage.py, date +%F |
+| orchestrator | Edit | 1 | docs/sdlc/SHOP-142/02-architecture/architecture.md |
+| orchestrator | AskUserQuestion | 1 | 1 question(s) |
+
+### Files written
+
+| File | By |
+|---|---|
+| docs/sdlc/SHOP-142/02-architecture/architecture.md | orchestrator Edit 1 |
+
+### Blocked by guardrails
+
+None.
+
+### Timeline
+
+<details><summary>7 call(s)</summary>
+
+| Time (UTC) | Agent | Tool | Target |
+|---|---|---|---|
+| 2026-12-09 11:14:41 | orchestrator | Bash | git status |
+| 2026-12-09 11:14:46 | orchestrator | Bash | mkdir -p |
+| 2026-12-09 11:14:56 | orchestrator | Bash | python - |
+| 2026-12-09 11:15:00 | orchestrator | Bash | python scripts/tool_usage.py |
+| 2026-12-09 11:15:03 | orchestrator | Edit | docs/sdlc/SHOP-142/02-architecture/architecture.md |
+| 2026-12-09 14:46:20 | orchestrator | AskUserQuestion | 1 question(s) |
+| 2026-12-09 14:46:23 | orchestrator | Bash | date +%F |
+
+</details>
+<!-- end report -->
 
 <!-- report: {"version": "1.0", "status": "Approved", "approved_by": "Vivek Sharma", "approved_on": "2026-12-09", "calls": 24, "blocked": 1, "conversations": 1, "elapsed": "9 m 56 s", "agents": {"orchestrator": 17, "designer": 7}} -->
 ## Version 1.0: approved on 2026-12-09 by Vivek Sharma
