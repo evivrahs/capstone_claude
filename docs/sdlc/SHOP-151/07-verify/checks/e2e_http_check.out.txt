@@ -1,0 +1,51 @@
+PASS  server: python -m shop started on 127.0.0.1 with a %TEMP% database  [port=52619]
+PASS  sign-in: POST /signin -> 303 -> GET /orders 200  [chain=[303, 200]]
+PASS  sign-in: cookie stored by the client jar
+PASS  sign-in: cookie is HttpOnly and SameSite=Lax  [Path=/; HttpOnly; SameSite=Lax]
+PASS  security headers on a page  [Referrer-Policy=same-origin]
+PASS  AC-1: place with note -> 303 -> order page 200  [chain=[303, 200]]
+PASS  AC-1: customer view shows the note
+PASS  AC-1: support view: Placed, address, note, time shown
+PASS  AC-2: place with empty note -> No note and no time
+PASS  AC-2: place with spaces note -> No note and no time
+PASS  AC-3: 251-char note at placement -> 400 with limit and length, no order created  [status=400 orders 3->3]
+PASS  AC-3: 250-code-point note (CJK + emoji) accepted unchanged at placement
+PASS  AC-3: 251 on update -> 400, stored note unchanged  [status=400]
+PASS  AC-6: customer view shows current note and Save and Clear forms
+PASS  AC-4/AC-6: change with padding -> 303, stored trimmed, time advanced  [2026-12-09 17:53:10 -> 2026-12-09 17:53:11]
+PASS  AC-5: note with a tab -> 400 with the single-line message, note unchanged  [status=400]
+PASS  AC-5: crafted note with a line break -> 400, note unchanged
+PASS  AC-6: Clear form -> 303, no note, time advanced again  [2026-12-09 17:53:11 -> 2026-12-09 17:53:13]
+PASS  AC-11: markup note accepted, customer view shows it escaped, no raw <script
+PASS  AC-11/AC-10: support view shows it escaped, no raw <script
+PASS  AC-8: customer B GET -> 403 without the note or address  [status=403]
+PASS  AC-8: customer B POST note -> 403, no note, address or status in body, note unchanged  [status=403]
+PASS  error case: note change on a missing order -> 404 'not found'  [status=404]
+PASS  AC-12: note in several scripts saved, customer view unchanged
+PASS  AC-12: support view unchanged
+PASS  AC-9: no order out for delivery -> 'No orders out for delivery.'
+PASS  FR-11: dispatch order 1 to Out for delivery -> 303 -> /dispatch 200  [chain=[303, 200]]
+PASS  FR-11: dispatch order 5 to Out for delivery -> 303 -> /dispatch 200  [chain=[303, 200]]
+PASS  FR-11: dispatch order 6 to Out for delivery -> 303 -> /dispatch 200  [chain=[303, 200]]
+PASS  AC-7: customer page has no note form once Out for delivery
+PASS  AC-7: change after dispatch -> 409 'no longer be changed ... Out for delivery'  [status=409]
+PASS  AC-7: clear after dispatch -> 409 'no longer be changed ... Out for delivery'  [status=409]
+PASS  AC-7: invalid 251 after dispatch -> 409 'no longer be changed ... Out for delivery'  [status=409]
+PASS  AC-7: note and last-changed time unchanged after the rejected attempts
+PASS  AC-9: sheet lists order 1 with address and escaped note
+PASS  AC-9: sheet lists the no-note order with 'No note'
+PASS  AC-9: sheet does not list the Placed order
+PASS  AC-11: sheet has no raw <script and has the CSP
+PASS  AC-12: sheet shows the multi-script note unchanged
+PASS  AC-10: support view read-only: no POST form, no /note link, status Out for delivery
+PASS  DR-4: cross-site POST (foreign Origin) -> 403
+PASS  DR-4: Origin: null -> 403
+PASS  NFR-4: note save over HTTP (30 runs) under 200 ms  [median=14.9 ms p95=37.9 ms max=43.0 ms]
+PASS  NFR-4: 500-order delivery sheet over HTTP (10 runs) under 1 s  [rows=500 median=67.2 ms p95=81.5 ms max=81.5 ms]
+PASS  NFR-2: server process has no connection to a non-loopback address  [1 socket(s): ['LISTENING']]
+PASS  server: stopped
+PASS  NFR-3: server log has no note or address text  [1134 log lines, leaked=[]]
+PASS  DR-5: no wsgiref access-log lines ('"GET /' or '"POST /')
+PASS  cleanup: temporary database folder removed
+
+49 passed, 0 failed
